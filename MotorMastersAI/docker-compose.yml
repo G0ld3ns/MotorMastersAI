@@ -1,0 +1,19 @@
+version: '3.8'
+
+services:
+  motormastersai-mysql:
+    image: mysql:8.0
+    container_name: motormastersai-mysql
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: motormastersai_db
+      MYSQL_USER: motormastersai_user
+      MYSQL_PASSWORD: motormastersai_pass
+    ports:
+      - "3307:3306"
+    volumes:
+      - motormastersai_mysql_data:/var/lib/mysql
+
+volumes:
+  motormastersai_mysql_data:
