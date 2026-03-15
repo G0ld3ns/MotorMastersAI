@@ -1,0 +1,46 @@
+package com.motormasters.MotorMastersAI.entity;
+
+import jakarta.persistence.*;
+import java.time.LocalDateTime;
+import java.util.UUID;
+import lombok.Getter;
+import lombok.Setter;
+
+@Entity
+@Getter
+@Setter
+@Table(name = "analysis_requests")
+public class AnalysisRequest {
+
+  @Id
+  @Column(name = "request_id")
+  private String requestId;
+
+  @Column(name = "vin")
+  private String vin;
+
+  @Column(name = "make")
+  private String make;
+
+  @Column(name = "model")
+  private String model;
+
+  @Column(name = "year")
+  private Integer year;
+
+  @Column(name = "mileage")
+  private Integer mileage;
+
+  @Column(name = "status")
+  private String status;
+
+  @Column(name = "created_at")
+  private LocalDateTime createdAt;
+
+  public AnalysisRequest() {
+    this.requestId = UUID.randomUUID().toString();
+    this.createdAt = LocalDateTime.now();
+    this.status = "QUEUED";
+  }
+
+}
