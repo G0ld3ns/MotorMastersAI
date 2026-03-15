@@ -7,6 +7,7 @@ import com.motormasters.MotorMastersAI.model.CarListing;
 import com.motormasters.MotorMastersAI.provider.ListingProvider;
 import com.motormasters.MotorMastersAI.utils.PriceUtils;
 import org.springframework.stereotype.Service;
+import java.util.ArrayList;
 
 import java.util.List;
 
@@ -22,8 +23,11 @@ public class PriceEstimationService {
     }
 
     public PriceEstimationResponse estimate(CarSearchRequest request) {
+        List<String> missingFields = getMissingFields(request);
         List<CarListing> rawListings = listingProvider.search(request);
         List<CarListing> matchedListings = matcherService.filterSimilar(rawListings, request);
+
+
 
         if (matchedListings.isEmpty()) {
             return PriceEstimationResponse.builder()
@@ -33,7 +37,7 @@ public class PriceEstimationService {
                     .currency("EUR")
                     .preliminary(true)
                     .message("Nėra pakankamai duomenų")
-                    .missingFields(List.of())
+                    .missingFields(missingFields)
                     .listings(List.of())
                     .build();
         }
@@ -59,6 +63,13 @@ public class PriceEstimationService {
 
         int estimated = PriceUtils.roundToNearest10((int) average);
 
+        boolean preliminary = !missingFields.isEmpty() || matchedListings.size() < 3;
+
+        String message = null;
+        if (!missingFields.isEmpty() || matchedListings.size() < 3) {
+            message = "Vertė preliminari";
+        }
+
         List<ComparableListingDto> listings = matchedListings.stream()
                 .map(l -> new ComparableListingDto(
                         l.getTitle(),
@@ -76,10 +87,20 @@ public class PriceEstimationService {
                 .priceRangeMin(PriceUtils.nonNegative(min))
                 .priceRangeMax(PriceUtils.nonNegative(max))
                 .currency("EUR")
-                .preliminary(false)
-                .message(null)
-                .missingFields(List.of())
+                .preliminary(preliminary)
+                .message(message)
+                .missingFields(missingFields)
                 .listings(listings)
                 .build();
+    }
+    private List<String> getMissingFields(CarSearchRequest request) {
+        List<String> missing = new ArrayList<>();
+
+        if (request.getMake() == null || request.getMake().isBlank()) missing.add("make");
+        if (request.getModel() == null || request.getModel().isBlank()) missing.add("model");
+        if (request.getYear() == null) missing.add("year");
+        if (request.getMileage() == null) missing.add("mileage");
+
+        return missing;
     }
 }
