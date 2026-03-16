@@ -20,9 +20,18 @@ public class DefectController {
         return ResponseEntity.ok("Defektas pridėtas");
     }
 
+    @PostMapping("/analyze")
+    public ResponseEntity<DefectResult> analyzeWithGemini(
+            @RequestParam("request_id") String requestId,
+            @RequestParam("description") String description) {
+        return ResponseEntity.ok(
+                defectService.analyzeWithGemini(description, requestId)
+        );
+    }
+
     @GetMapping("/impact")
     public ResponseEntity<DefectImpactResponse> getImpact(
-            @RequestParam String requestId) {
+            @RequestParam("requestId") String requestId) {
         return ResponseEntity.ok(defectService.getDefectImpact(requestId));
     }
 }

@@ -1,9 +1,12 @@
 package com.motormasters.MotorMastersAI.service;
 
+import com.motormasters.MotorMastersAI.adapter.GeminiAdapter;
 import com.motormasters.MotorMastersAI.dto.DefectImpactItem;
 import com.motormasters.MotorMastersAI.dto.DefectImpactResponse;
 import com.motormasters.MotorMastersAI.model.DefectResult;
 import com.motormasters.MotorMastersAI.repository.DefectRepository;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import java.util.List;
@@ -14,9 +17,50 @@ import java.util.stream.Collectors;
 public class DefectService {
 
     private final DefectRepository defectRepository;
+    private final GeminiAdapter geminiAdapter;
+    private final ObjectMapper objectMapper;
 
     public void addDefect(DefectResult defect) {
         defectRepository.save(defect);
+    }
+
+    public DefectResult analyzeWithGemini(String defectDescription, String requestId) {
+        DefectResult defect = new DefectResult();
+        defect.setRequestId(requestId);
+        defect.setSource(DefectResult.Source.TEXT);
+
+        try {
+            String geminiResponse = geminiAdapter.analyzeDefects(defectDescription);
+
+            String jsonStr = extractJson(geminiResponse);
+            JsonNode json = objectMapper.readTree(jsonStr);
+
+            defect.setType(json.path("type").asText("UNKNOWN"));
+            defect.setSeverity(DefectResult.Severity.valueOf(
+                    json.path("severity").asText("MEDIUM")));
+            defect.setImpactUnknown(json.path("impactUnknown").asBoolean(false));
+
+            try {
+                String impactTypeStr = json.path("impactType").asText("UNKNOWN");
+                defect.setImpactType(DefectResult.ImpactType.valueOf(impactTypeStr));
+            } catch (IllegalArgumentException e) {
+                defect.setImpactType(DefectResult.ImpactType.UNKNOWN);
+            }
+
+            if (!defect.getImpactUnknown()) {
+                defect.setPriceImpactEur(json.path("priceImpactEur").asDouble(0.0));
+                defect.setPriceImpactPct(json.path("priceImpactPct").asDouble(0.0));
+            }
+
+        } catch (Exception e) {
+            e.printStackTrace();
+            defect.setType("UNKNOWN");
+            defect.setSeverity(DefectResult.Severity.MEDIUM);
+            defect.setImpactType(DefectResult.ImpactType.UNKNOWN);
+            defect.setImpactUnknown(true);
+        }
+
+        return defectRepository.save(defect);
     }
 
     public DefectImpactResponse getDefectImpact(String requestId) {
@@ -37,6 +81,15 @@ public class DefectService {
                 .sum();
 
         return new DefectImpactResponse(items, totalEur, totalPct);
+    }
+
+    private String extractJson(String text) {
+        int start = text.indexOf("{");
+        int end = text.lastIndexOf("}") + 1;
+        if (start >= 0 && end > start) {
+            return text.substring(start, end);
+        }
+        return "{}";
     }
 
     private DefectImpactItem toImpactItem(DefectResult d) {
