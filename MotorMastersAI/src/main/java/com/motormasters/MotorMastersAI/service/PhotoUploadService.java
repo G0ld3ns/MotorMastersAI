@@ -29,6 +29,7 @@ public class PhotoUploadService {
                 repository.save(photo);
 
             } catch (Exception e) {
+                e.printStackTrace();
                 throw new RuntimeException("Failed to store photo");
             }
 

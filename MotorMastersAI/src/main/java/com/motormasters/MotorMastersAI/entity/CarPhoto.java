@@ -26,7 +26,7 @@ public class CarPhoto {
     private String fileType;
 
     @Lob
-    @Column(name = "image_data")
+    @Column(name = "image_data", columnDefinition = "MEDIUMBLOB")
     private byte[] imageData;
 
 }
