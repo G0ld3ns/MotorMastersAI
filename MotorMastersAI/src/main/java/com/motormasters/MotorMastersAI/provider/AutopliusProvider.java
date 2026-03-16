@@ -3,11 +3,13 @@ package com.motormasters.MotorMastersAI.provider;
 
 import com.motormasters.MotorMastersAI.dto.CarSearchRequest;
 import com.motormasters.MotorMastersAI.model.CarListing;
+import org.springframework.context.annotation.Primary;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
 
 //kol kas naudojami pavyzdiniai duomenys
+@Primary
 @Service
 public class AutopliusProvider implements ListingProvider {
 
