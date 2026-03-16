@@ -8,7 +8,7 @@ ReactDOM.createRoot(document.getElementById("root")).render(
     <React.StrictMode>
         <BrowserRouter>
             <Routes>
-                <Route path="/Estimate" element={<App />} />
+                <Route path="/find-matches" element={<App />} />
             </Routes>
         </BrowserRouter>
     </React.StrictMode>
