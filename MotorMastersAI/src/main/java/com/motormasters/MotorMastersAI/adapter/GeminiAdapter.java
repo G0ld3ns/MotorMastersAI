@@ -23,11 +23,6 @@ public class GeminiAdapter {
         this.objectMapper = objectMapper;
     }
 
-//    @PostConstruct
-//    public void init() {
-//        System.out.println("API KEY: " + apiKey);
-//    }
-
     public String analyzeDefects(String defectDescription) {
         String requestBody = """
                 {
