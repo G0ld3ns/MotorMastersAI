@@ -3,7 +3,7 @@ import PhotoUpload from "./components/PhotoUpload";
 
 function App() {
 
-    const mockRequestId = "test-request-123";
+    const mockRequestId = "f7bbb05b-c1eb-4c6b-acf0-5abaf69c3360";
 
     return (
 
