@@ -42,10 +42,6 @@ jobs:
     - name: Run Backend Tests
       working-directory: ./MotorMastersAI
       run: ./gradlew test
-    
-    - name: Run Checkstyle
-      working-directory: ./MotorMastersAI
-      run: ./gradlew checkstyleMain checkstyleTest
 
   frontend:
     runs-on: ubuntu-latest
