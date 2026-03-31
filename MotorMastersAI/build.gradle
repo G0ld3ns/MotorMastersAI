@@ -43,7 +43,7 @@ tasks.named('test') {
 
 checkstyle {
 	toolVersion = '10.12.4'
-	configFile = file('${rootProject.projectDir}/checkstyle.xml')
+	configFile = file('checkstyle.xml')
 	ignoreFailures = false
 	showViolations = true
 }
