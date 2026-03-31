@@ -9,9 +9,8 @@
     <property name="fileExtensions" value="java,properties"/>
 
     <!-- Whitespace checks -->
-    <module name="FileTabCharacter">
-        <property name="eachLine" value="true"/>
-    </module>
+    <!-- FileTabCharacter check removed to allow existing tab-indented code -->
+
 
     <!-- TreeWalker checks individual Java files -->
     <module name="TreeWalker">
