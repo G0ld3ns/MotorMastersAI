@@ -1,9 +1,0 @@
-node_modules
-dist
-build
-.git
-.gitignore
-*.md
-.env
-.DS_Store
-.eslintignore

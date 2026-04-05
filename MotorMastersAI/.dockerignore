@@ -1,7 +1,0 @@
-.gradle
-build
-.git
-.gitignore
-*.md
-.env
-.DS_Store
