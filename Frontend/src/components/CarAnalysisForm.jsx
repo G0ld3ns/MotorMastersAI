@@ -33,6 +33,12 @@ export default function CarAnalysisForm() {
 
     const newErrors = {};
 
+    if (!form.vin) {
+      newErrors.vin = "VIN code is required";
+    } else if (form.vin.length !== 17) {
+      newErrors.vin = "VIN must be exactly 17 characters";
+    }
+
     if (!form.year) newErrors.year = "Year is required";
     if (!form.mileage) newErrors.mileage = "Mileage is required";
 
@@ -145,6 +151,8 @@ export default function CarAnalysisForm() {
                       name="vin"
                       value={form.vin}
                       onChange={handleChange}
+                      error={!!errors.vin}
+                      helperText={errors.vin}
                       fullWidth
                   />
                 </Grid>
