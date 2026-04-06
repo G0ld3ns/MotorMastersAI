@@ -25,7 +25,8 @@ public class AnalysisRequest {
   @Column(name = "model")
   private String model;
 
-  @Column(name = "year")
+  // Use a non-reserved column name in the DB to avoid H2 SQL syntax issues
+  @Column(name = "vehicle_year")
   private Integer year;
 
   @Column(name = "mileage")
