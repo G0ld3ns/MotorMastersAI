@@ -27,7 +27,7 @@ export default function ScenarioForm({ onResult }) {
                 confidence: parseFloat(form.confidence)
             });
             onResult(res.data);
-        } catch (err) {
+        } catch{
             setError('Klaida skaičiuojant scenarijų');
         }
         setLoading(false);
