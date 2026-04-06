@@ -29,6 +29,31 @@ export default function CarAnalysisForm() {
   const [errors, setErrors] = useState({});
   const [loading, setLoading] = useState(false);
 
+
+  const transliteration = {
+    A: 1, B: 2, C: 3, D: 4, E: 5, F: 6, G: 7, H: 8,
+    J: 1, K: 2, L: 3, M: 4, N: 5, P: 7, R: 9,
+    S: 2, T: 3, U: 4, V: 5, W: 6, X: 7, Y: 8, Z: 9
+  };
+
+  const weights = [8, 7, 6, 5, 4, 3, 2, 10, 0, 9, 8, 7, 6, 5, 4, 3, 2];
+
+  function isValidVIN(vin) {
+    if (!/^[A-HJ-NPR-Z0-9]{17}$/.test(vin)) return false;
+
+    const chars = vin.split("");
+
+    const sum = chars.reduce((acc, char, i) => {
+      const value = isNaN(char) ? transliteration[char] : parseInt(char);
+      return acc + value * weights[i];
+    }, 0);
+
+    const remainder = sum % 11;
+    const checkDigit = remainder === 10 ? "X" : remainder.toString();
+
+    return checkDigit === chars[8];
+  }
+
   const validate = () => {
 
     const newErrors = {};
@@ -37,6 +62,8 @@ export default function CarAnalysisForm() {
       newErrors.vin = "VIN code is required";
     } else if (form.vin.length !== 17) {
       newErrors.vin = "VIN must be exactly 17 characters";
+    } else if (!isValidVIN(form.vin)) {
+      newErrors.vin = "Invalid VIN code";
     }
 
     if (!form.year) newErrors.year = "Year is required";
