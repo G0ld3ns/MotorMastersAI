@@ -1,8 +1,8 @@
 # Build stage
-FROM gradle:8-jdk21 AS builder
+FROM gradle:8.5-jdk21 AS builder
 WORKDIR /app
 COPY . .
-RUN gradle build -x test --no-daemon
+RUN chmod +x gradlew && ./gradlew build -x test
 
 # Runtime stage
 FROM eclipse-temurin:21-jre
