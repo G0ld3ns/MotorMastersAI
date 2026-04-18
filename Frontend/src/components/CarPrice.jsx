@@ -1,10 +1,12 @@
-import { useState, useEffect } from "react";
-import { useParams } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { useNavigate, useParams, Link } from "react-router-dom";
 import "../App.css";
 
 export default function CarPrice() {
     const { requestId } = useParams();
-    const [form, setForm] = useState({
+    const navigate = useNavigate();
+
+    const [requestData, setRequestData] = useState({
         make: "",
         model: "",
         year: "",
@@ -12,29 +14,38 @@ export default function CarPrice() {
         fuelType: "",
     });
 
-    const [result, setResult] = useState(null);
+    const [priceData, setPriceData] = useState(null);
+    const [listings, setListings] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
 
     useEffect(() => {
         const fetchResults = async () => {
             try {
+                setLoading(true);
+                setError("");
+
                 const response = await fetch(`http://localhost:8080/api/results/${requestId}`);
+
                 if (!response.ok) {
                     throw new Error(`Request failed: ${response.status}`);
                 }
+
                 const data = await response.json();
-                setForm({
+
+                setRequestData({
                     make: data.make || "",
                     model: data.model || "",
                     year: data.year || "",
                     mileage: data.mileage || "",
                     fuelType: data.fuelType || "",
                 });
-                setResult(data.priceData);
+
+                setPriceData(data.priceData || null);
+                setListings(data.priceData?.listings || []);
             } catch (err) {
-                setError("Nepavyko gauti rezultatų.");
                 console.error(err);
+                setError("Nepavyko gauti rezultatų.");
             } finally {
                 setLoading(false);
             }
@@ -46,6 +57,8 @@ export default function CarPrice() {
     }, [requestId]);
 
     const formatPrice = (value, currency = "EUR") => {
+        if (value == null) return "Nenurodyta";
+
         return new Intl.NumberFormat("lt-LT", {
             style: "currency",
             currency,
@@ -58,20 +71,23 @@ export default function CarPrice() {
             <div className="app-wrapper">
                 <main className="main-content">
                     <section className="hero-text">
-                        <h1>Loading...</h1>
+                        <h1>Kraunami <span className="accent">rezultatai</span>...</h1>
+                        <p className="subtitle">Analizuojame kainą ir panašius skelbimus.</p>
                     </section>
                 </main>
             </div>
         );
     }
 
-
     if (error) {
         return (
             <div className="app-wrapper">
                 <main className="main-content">
-                    <section className="card error-card">
-                        {error}
+                    <section className="card error-card">{error}</section>
+                    <section>
+                        <Link to="/analysis" className="submit-btn" style={{ textDecoration: "none" }}>
+                            Grįžti atgal
+                        </Link>
                     </section>
                 </main>
             </div>
@@ -81,71 +97,53 @@ export default function CarPrice() {
     return (
         <div className="app-wrapper">
             <main className="main-content">
+
                 <section className="hero-text">
                     <h1>
-                        Kainos <span className="accent">Rezultatai</span>
+                        Kainos <span className="accent">įvertinimas</span>
                     </h1>
+                    <p className="subtitle">
+                        Čia matote preliminarią automobilio rinkos kainą ir panašius rastus skelbimus.
+                    </p>
                 </section>
 
                 <section className="card">
                     <div className="form-grid">
                         <div className="field">
-                            <label>Make</label>
-                            <input
-                                value={form.make}
-                                readOnly
-                                placeholder="e.g. BMW"
-                            />
+                            <label>Markė</label>
+                            <input value={requestData.make} readOnly />
                         </div>
 
                         <div className="field">
-                            <label>Model</label>
-                            <input
-                                value={form.model}
-                                readOnly
-                                placeholder="e.g. 320d"
-                            />
+                            <label>Modelis</label>
+                            <input value={requestData.model} readOnly />
                         </div>
 
                         <div className="field">
-                            <label>Year</label>
-                            <input
-                                value={form.year}
-                                readOnly
-                                placeholder="e.g. 2018"
-                            />
+                            <label>Metai</label>
+                            <input value={requestData.year} readOnly />
                         </div>
 
                         <div className="field">
-                            <label>Mileage (km)</label>
-                            <input
-                                value={form.mileage}
-                                readOnly
-                                placeholder="e.g. 180000"
-                            />
+                            <label>Rida (km)</label>
+                            <input value={requestData.mileage} readOnly />
                         </div>
 
                         <div className="field">
-                            <label>Fuel Type</label>
-                            <select value={form.fuelType} disabled>
-                                <option value="Any">Any</option>
-                                <option value="Petrol">Petrol</option>
-                                <option value="Diesel">Diesel</option>
-                                <option value="Hybrid">Hybrid</option>
-                                <option value="Electric">Electric</option>
-                            </select>
+                            <label>Kuro tipas</label>
+                            <input value={requestData.fuelType} readOnly />
                         </div>
                     </div>
                 </section>
 
-                {result && (
+                {priceData && (
                     <section className="results-section">
                         <div className="price-cards">
                             <div className="card price-card">
                                 <div className="price-label">Vidutinė kaina</div>
                                 <div className="main-price">
                                     <div className="price-value">
-                                        {formatPrice(result.estimatedPrice, result.currency)}
+                                        {formatPrice(priceData.estimatedPrice, priceData.currency || "EUR")}
                                     </div>
                                 </div>
                             </div>
@@ -153,50 +151,95 @@ export default function CarPrice() {
                             <div className="card price-card">
                                 <div className="price-label">Kainų intervalas</div>
                                 <div className="price-range">
-                  <span className="range-min">
-                    {formatPrice(result.priceRangeMin, result.currency)}
-                  </span>
+                                    <span className="range-min">
+                                        {formatPrice(priceData.priceRangeMin, priceData.currency || "EUR")}
+                                    </span>
                                     <span className="range-sep"> – </span>
                                     <span className="range-max">
-                    {formatPrice(result.priceRangeMax, result.currency)}
-                  </span>
+                                        {formatPrice(priceData.priceRangeMax, priceData.currency || "EUR")}
+                                    </span>
                                 </div>
                             </div>
                         </div>
 
-                        {result.listings?.length > 0 && (
-                            <div>
-                                <h3 className="listings-title">
-                                    Panašūs skelbimai
-                                    <span className="listings-count">{result.listings.length}</span>
-                                </h3>
+                        {priceData.isPreliminary && (
+                            <section className="card info-card">
+                                <p className="info-message">
+                                    Tai preliminarus įvertinimas, nes trūksta dalies duomenų.
+                                </p>
 
+                                {priceData.missingFields?.length > 0 && (
+                                    <p className="missing-fields">
+                                        Trūkstami laukai:{" "}
+                                        <span>{priceData.missingFields.join(", ")}</span>
+                                    </p>
+                                )}
+                            </section>
+                        )}
+
+                        <div>
+                            <h3 className="listings-title">
+                                Panašūs skelbimai
+                                <span className="listings-count">{listings.length}</span>
+                            </h3>
+
+                            {listings.length > 0 ? (
                                 <div className="listings-grid">
-                                    {result.listings.map((listing, index) => (
+                                    {listings.map((listing, index) => (
                                         <a
                                             key={index}
                                             className="card listing-card"
-                                            href={listing.url}
+                                            href={listing.url || "#"}
                                             target="_blank"
                                             rel="noreferrer"
                                         >
-                                            <div className="listing-title">{listing.title}</div>
+                                            <div className="listing-title">
+                                                {listing.title || "Be pavadinimo"}
+                                            </div>
+
                                             <div className="listing-price">
-                                                {formatPrice(listing.price, result.currency)}
+                                                {formatPrice(listing.price, priceData.currency || "EUR")}
                                             </div>
+
                                             <div className="listing-meta">
-                                                <span>{listing.year}</span>
-                                                <span>{listing.mileage} km</span>
-                                                <span>{listing.fuelType}</span>
+                                                {listing.year && <span>{listing.year}</span>}
+                                                {listing.mileage && <span>{listing.mileage} km</span>}
+                                                {listing.fuelType && <span>{listing.fuelType}</span>}
                                             </div>
-                                            <div className="listing-source">{listing.source}</div>
+
+                                            <div className="listing-source">
+                                                {listing.source || "Nežinomas šaltinis"}
+                                            </div>
                                         </a>
                                     ))}
                                 </div>
-                            </div>
-                        )}
+                            ) : (
+                                <section className="card info-card">
+                                    <p className="info-message">
+                                        Panašių skelbimų nerasta.
+                                    </p>
+                                </section>
+                            )}
+                        </div>
                     </section>
                 )}
+                <div style={{ marginBottom: "16px" }}>
+                    <button
+                        type="button"
+                        onClick={() => navigate("/")}
+                        style={{
+                            padding: "10px 16px",
+                            borderRadius: "10px",
+                            border: "none",
+                            background: "#8b5cf6",
+                            color: "white",
+                            cursor: "pointer",
+                            fontWeight: "600"
+                        }}
+                    >
+                        ← Back
+                    </button>
+                </div>
             </main>
         </div>
     );

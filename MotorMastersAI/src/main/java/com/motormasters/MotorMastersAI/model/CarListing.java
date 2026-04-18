@@ -21,7 +21,7 @@ public class CarListing {
     private Integer year;
     private Integer mileage;
     private String fuelType;
-    private String transmission;
     private String url;
     private String source;
+
 }
