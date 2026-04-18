@@ -22,6 +22,8 @@ public class AnalysisService {
     request.setModel(dto.getModel());
     request.setYear(dto.getYear());
     request.setMileage(dto.getMileage());
+    request.setFuelType(dto.getFuelType());
+    request.setDefects(dto.getDefects());
 
     repository.save(request);
 

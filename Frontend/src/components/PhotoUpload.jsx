@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useParams } from "react-router-dom";
+import { useParams, useNavigate } from "react-router-dom";
 
 import {
     Container,
@@ -15,6 +15,7 @@ import {
 export default function PhotoUpload() {
 
     const { requestId } = useParams();
+    const navigate = useNavigate();
 
     const [files, setFiles] = useState([]);
     const [error, setError] = useState(null);
@@ -72,6 +73,9 @@ export default function PhotoUpload() {
 
             if (!resp.ok) {
                 setError("Upload failed");
+            } else {
+                // Navigate to the price page on successful upload
+                navigate(`/price/${requestId}`);
             }
 
             // eslint-disable-next-line no-unused-vars

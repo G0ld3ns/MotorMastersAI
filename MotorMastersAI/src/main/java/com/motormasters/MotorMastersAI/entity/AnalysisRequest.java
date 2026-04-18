@@ -32,6 +32,12 @@ public class AnalysisRequest {
   @Column(name = "mileage")
   private Integer mileage;
 
+  @Column(name = "fuel_type")
+  private String fuelType;
+
+  @Column(name = "defects")
+  private String defects;
+
   @Column(name = "status")
   private String status;
 

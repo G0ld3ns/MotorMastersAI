@@ -2,15 +2,16 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import {
-  Container,
-  Card,
-  CardContent,
-  Typography,
-  TextField,
-  Button,
-  Grid,
-  Alert,
-  CircularProgress
+    Container,
+    Card,
+    CardContent,
+    Typography,
+    TextField,
+    Button,
+    Grid,
+    Alert,
+    CircularProgress,
+    MenuItem
 } from "@mui/material";
 
 export default function CarAnalysisForm() {
@@ -23,6 +24,7 @@ export default function CarAnalysisForm() {
     model: "",
     year: "",
     mileage: "",
+      fuelType: "",
     defects: ""
   });
 
@@ -103,6 +105,7 @@ export default function CarAnalysisForm() {
       model: form.model,
       year: parseInt(form.year),
       mileage: parseInt(form.mileage),
+        fuelType: form.fuelType,
       defects: form.defects
     };
 
@@ -253,6 +256,23 @@ export default function CarAnalysisForm() {
                       fullWidth
                   />
                 </Grid>
+
+                  <Grid item xs={12} md={6}>
+                      <TextField
+                          select
+                          label="Fuel Type"
+                          name="fuelType"
+                          value={form.fuelType}
+                          onChange={handleChange}
+                          fullWidth
+                      >
+                          <MenuItem value="">Select fuel type</MenuItem>
+                          <MenuItem value="Petrol">Petrol</MenuItem>
+                          <MenuItem value="Diesel">Diesel</MenuItem>
+                          <MenuItem value="Hybrid">Hybrid</MenuItem>
+                          <MenuItem value="Electric">Electric</MenuItem>
+                      </TextField>
+                  </Grid>
 
                 <Grid item xs={12}>
                   <TextField

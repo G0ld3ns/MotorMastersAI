@@ -24,6 +24,7 @@ public class AnalysisRequestDTO {
 
   private String make;
   private String model;
+  private String fuelType;
 
 
 }
