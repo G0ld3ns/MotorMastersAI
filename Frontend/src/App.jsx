@@ -1,26 +1,17 @@
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import PhotoUpload from "./components/PhotoUpload";
+import CarAnalysisForm from "./components/CarAnalysisForm";
 
 function App() {
-
-    const mockRequestId = "f7bbb05b-c1eb-4c6b-acf0-5abaf69c3360";
-
-    return (
-
-        <BrowserRouter>
-
-            <Routes>
-
-                <Route
-                    path="/upload-test"
-                    element={<PhotoUpload requestId={mockRequestId} />}
-                />
-
-            </Routes>
-
-        </BrowserRouter>
-
-    );
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route path="/analysis" element={<CarAnalysisForm />} />
+        <Route path="/upload/:requestId" element={<PhotoUpload />} />
+        <Route path="*" element={<Navigate to="/analysis" replace />} />
+      </Routes>
+    </BrowserRouter>
+  );
 }
 
 export default App;

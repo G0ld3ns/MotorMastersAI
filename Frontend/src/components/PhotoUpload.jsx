@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useParams } from "react-router-dom";
 
 import {
     Container,
@@ -11,7 +12,9 @@ import {
     CircularProgress
 } from "@mui/material";
 
-export default function PhotoUpload({ requestId }) {
+export default function PhotoUpload() {
+
+    const { requestId } = useParams();
 
     const [files, setFiles] = useState([]);
     const [error, setError] = useState(null);
@@ -47,6 +50,11 @@ export default function PhotoUpload({ requestId }) {
 
     const handleUpload = async () => {
 
+        if (!requestId) {
+            setError("Missing request ID");
+            return;
+        }
+
         const formData = new FormData();
 
         files.forEach(f => {
@@ -57,10 +65,14 @@ export default function PhotoUpload({ requestId }) {
 
         try {
 
-            await fetch(`http://localhost:8080/upload-photos/${requestId}`, {
+            const resp = await fetch(`http://localhost:8080/upload-photos/${requestId}`, {
                 method: "POST",
                 body: formData
             });
+
+            if (!resp.ok) {
+                setError("Upload failed");
+            }
 
             // eslint-disable-next-line no-unused-vars
         } catch (e) {
@@ -81,6 +93,14 @@ export default function PhotoUpload({ requestId }) {
         );
     }
 
+    if (!requestId) {
+        return (
+            <Container maxWidth="sm" sx={{ mt: 10 }}>
+                <Alert severity="error">Missing request ID in URL</Alert>
+            </Container>
+        );
+    }
+
     return (
 
         <Container maxWidth="md" sx={{ mt: 5 }}>
@@ -90,6 +110,10 @@ export default function PhotoUpload({ requestId }) {
 
                     <Typography variant="h5" gutterBottom>
                         Upload Car Photos
+                    </Typography>
+
+                    <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+                        Request ID: {requestId}
                     </Typography>
 
                     <input
