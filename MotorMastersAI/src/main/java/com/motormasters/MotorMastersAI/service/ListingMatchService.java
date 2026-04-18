@@ -17,7 +17,6 @@ public class ListingMatchService {
                 .filter(l -> request.getYear() == null || (l.getYear() != null && Math.abs(l.getYear() - request.getYear()) <= 2))
                 .filter(l -> request.getMileage() == null || (l.getMileage() != null && Math.abs(l.getMileage() - request.getMileage()) <= 40000))
                 .filter(l -> request.getFuelType() == null || (l.getFuelType() != null && l.getFuelType().equalsIgnoreCase(request.getFuelType())))
-                .filter(l -> request.getTransmission() == null || (l.getTransmission() != null && l.getTransmission().equalsIgnoreCase(request.getTransmission())))
                 .collect(Collectors.toList());
     }
 }
