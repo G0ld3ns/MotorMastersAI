@@ -28,6 +28,7 @@ export default function CarAnalysisForm() {
 
   const [errors, setErrors] = useState({});
   const [loading, setLoading] = useState(false);
+  const [submitError, setSubmitError] = useState(null);
 
 
   const transliteration = {
@@ -85,6 +86,8 @@ export default function CarAnalysisForm() {
 
     e.preventDefault();
 
+    setSubmitError(null);
+
     const validationErrors = validate();
 
     if (Object.keys(validationErrors).length > 0) {
@@ -115,9 +118,15 @@ export default function CarAnalysisForm() {
 
       if (!response.ok) {
 
-        const errorData = await response.json();
+        let errorData = null;
 
-        if (errorData.errors) {
+        try {
+          errorData = await response.json();
+        } catch {
+          // ignore JSON parse errors
+        }
+
+        if (errorData && errorData.errors) {
 
           const backendErrors = {};
 
@@ -130,6 +139,8 @@ export default function CarAnalysisForm() {
 
           setErrors(backendErrors);
 
+        } else {
+          setSubmitError("Server error occurred. Please try again.");
         }
 
         setLoading(false);
@@ -139,11 +150,20 @@ export default function CarAnalysisForm() {
 
       const result = await response.json();
 
-      navigate(`/analysis/${result.request_id}`);
+      const requestId = result.request_id || result.requestId || result.id;
+
+      if (!requestId) {
+        setSubmitError("No request id returned by server");
+        setLoading(false);
+        return;
+      }
+
+      navigate(`/upload/${requestId}`);
 
     } catch (err) {
 
       console.error(err);
+      setSubmitError("Network error, please try again");
 
     } finally {
 
@@ -167,6 +187,10 @@ export default function CarAnalysisForm() {
             <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
               Enter vehicle details to generate a preliminary market analysis.
             </Typography>
+
+            {submitError && (
+              <Alert severity="error" sx={{ mb: 2 }}>{submitError}</Alert>
+            )}
 
             <form onSubmit={handleSubmit}>
 
