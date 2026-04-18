@@ -1,60 +1,49 @@
-import { useState } from "react";
-import "./App.css";
+import { useState, useEffect } from "react";
+import { useParams } from "react-router-dom";
+import "../App.css";
 
-export default function App() {
+export default function CarPrice() {
+    const { requestId } = useParams();
     const [form, setForm] = useState({
-        make: "BMW",
-        model: "320d",
-        year: "2018",
-        mileage: "180000",
-        fuelType: "Diesel",
-        transmission: "Automatic",
+        make: "",
+        model: "",
+        year: "",
+        mileage: "",
+        fuelType: "",
     });
 
     const [result, setResult] = useState(null);
-    const [loading, setLoading] = useState(false);
+    const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
 
-    const handleChange = (key, value) => {
-        setForm((prev) => ({ ...prev, [key]: value }));
-    };
-
-    const handleEstimate = async () => {
-        setLoading(true);
-        setError("");
-        setResult(null);
-
-        try {
-            const requestBody = {
-                make: form.make,
-                model: form.model,
-                year: Number(form.year),
-                mileage: Number(form.mileage),
-                fuelType: form.fuelType,
-                transmission: form.transmission,
-            };
-
-            const response = await fetch("http://localhost:8080/api/price-estimation", {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json",
-                },
-                body: JSON.stringify(requestBody),
-            });
-
-            if (!response.ok) {
-                throw new Error(`Request failed: ${response.status}`);
+    useEffect(() => {
+        const fetchResults = async () => {
+            try {
+                const response = await fetch(`http://localhost:8080/api/results/${requestId}`);
+                if (!response.ok) {
+                    throw new Error(`Request failed: ${response.status}`);
+                }
+                const data = await response.json();
+                setForm({
+                    make: data.make || "",
+                    model: data.model || "",
+                    year: data.year || "",
+                    mileage: data.mileage || "",
+                    fuelType: data.fuelType || "",
+                });
+                setResult(data.priceData);
+            } catch (err) {
+                setError("Nepavyko gauti rezultatų.");
+                console.error(err);
+            } finally {
+                setLoading(false);
             }
+        };
 
-            const data = await response.json();
-            setResult(data);
-        } catch (err) {
-            setError("Nepavyko gauti kainos įvertinimo.");
-            console.error(err);
-        } finally {
-            setLoading(false);
+        if (requestId) {
+            fetchResults();
         }
-    };
+    }, [requestId]);
 
     const formatPrice = (value, currency = "EUR") => {
         return new Intl.NumberFormat("lt-LT", {
@@ -64,12 +53,37 @@ export default function App() {
         }).format(value);
     };
 
+    if (loading) {
+        return (
+            <div className="app-wrapper">
+                <main className="main-content">
+                    <section className="hero-text">
+                        <h1>Loading...</h1>
+                    </section>
+                </main>
+            </div>
+        );
+    }
+
+
+    if (error) {
+        return (
+            <div className="app-wrapper">
+                <main className="main-content">
+                    <section className="card error-card">
+                        {error}
+                    </section>
+                </main>
+            </div>
+        );
+    }
+
     return (
         <div className="app-wrapper">
             <main className="main-content">
                 <section className="hero-text">
                     <h1>
-                        Kainos <span className="accent">Skaičiuoklė</span>
+                        Kainos <span className="accent">Rezultatai</span>
                     </h1>
                 </section>
 
@@ -121,27 +135,8 @@ export default function App() {
                                 <option value="Electric">Electric</option>
                             </select>
                         </div>
-
-                        <div className="field">
-                            <label>Transmission</label>
-                            <select value={form.transmission} disabled>
-                                <option value="Any">Any</option>
-                                <option value="Manual">Manual</option>
-                                <option value="Automatic">Automatic</option>
-                            </select>
-                        </div>
                     </div>
-
-                    <button className="submit-btn" onClick={handleEstimate} disabled={loading}>
-                        {loading ? "Skaičiuojama..." : "Skaičiuoti"}
-                    </button>
                 </section>
-
-                {error && (
-                    <section className="card error-card">
-                        {error}
-                    </section>
-                )}
 
                 {result && (
                     <section className="results-section">
