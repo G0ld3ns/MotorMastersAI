@@ -9,5 +9,4 @@ public class CarSearchRequest {
     private Integer year;
     private Integer mileage;
     private String fuelType;
-    private String transmission;
 }

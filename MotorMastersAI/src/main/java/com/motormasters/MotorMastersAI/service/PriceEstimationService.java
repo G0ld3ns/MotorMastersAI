@@ -25,8 +25,9 @@ public class PriceEstimationService {
     public PriceEstimationResponse estimate(CarSearchRequest request) {
         List<String> missingFields = getMissingFields(request);
         List<CarListing> rawListings = listingProvider.search(request);
-        List<CarListing> matchedListings = matcherService.filterSimilar(rawListings, request);
-
+        List<CarListing> matchedListings = deduplicateByUrl(
+                matcherService.filterSimilar(rawListings, request)
+        );
 
 
         if (matchedListings.isEmpty()) {
@@ -102,5 +103,26 @@ public class PriceEstimationService {
         if (request.getMileage() == null) missing.add("mileage");
 
         return missing;
+    }
+
+    private List<CarListing> deduplicateByUrl(List<CarListing> listings) {
+        List<CarListing> result = new ArrayList<>();
+        List<String> seenUrls = new ArrayList<>();
+
+        for (CarListing listing : listings) {
+            String url = listing.getUrl();
+
+            if (url == null || url.isBlank()) {
+                result.add(listing);
+                continue;
+            }
+
+            if (!seenUrls.contains(url)) {
+                seenUrls.add(url);
+                result.add(listing);
+            }
+        }
+
+        return result;
     }
 }

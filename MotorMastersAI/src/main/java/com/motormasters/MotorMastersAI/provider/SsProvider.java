@@ -88,16 +88,33 @@ public class SsProvider implements ListingProvider {
     }
 
     private CarListing parseRow(Element row, String baseUrl) {
-        Element titleLink = row.selectFirst("a.am");
-        if (titleLink == null) return null;
+        Element titleLink = row.selectFirst("td.msg2 a[href^=/msg/]");
+        if (titleLink == null) {
+            titleLink = row.selectFirst("a[href^=/msg/]");
+        }
+        if (titleLink == null) {
+            System.out.println("Skipping row: no listing link found");
+            return null;
+        }
 
         String description = titleLink.text().trim();
-        if (description.isBlank()) return null;
+        if (description.isBlank()) {
+            description = row.text().trim();
+        }
 
         String href = titleLink.attr("href");
+        if (href == null || href.isBlank()) {
+            System.out.println("Skipping row: href is blank");
+            return null;
+        }
+
         String url = href.startsWith("http") ? href : "https://www.ss.lv" + href;
 
-        // Extract make/model from URL: /msg/lv/transport/cars/bmw/320/xxxxx.html
+        if (!url.contains("/msg/")) {
+            System.out.println("Skipping row: not a valid listing URL -> " + url);
+            return null;
+        }
+
         String title = extractTitleFromUrl(href, description);
 
         String rowText = row.text();
@@ -105,7 +122,10 @@ public class SsProvider implements ListingProvider {
         Integer mileage = extractMileage(rowText);
         String fuelType = extractFuelType(rowText);
         Integer price = extractPrice(row);
-        return new CarListing(title, price, year, mileage, fuelType, null, url, "ss.lv");
+
+        System.out.println("Parsed listing URL: " + url);
+
+        return new CarListing(null, title, price, year, mileage, fuelType, url, "ss.lv");
     }
 
     private String extractTitleFromUrl(String href, String fallback) {
@@ -211,6 +231,12 @@ public class SsProvider implements ListingProvider {
     }
 
     private void enrichFromDetailPage(CarListing listing) {
+
+        if (listing == null || listing.getUrl() == null || listing.getUrl().isBlank()) {
+            System.out.println("Skipping detail fetch: missing URL");
+            return;
+        }
+
         try {
             HttpHeaders headers = new HttpHeaders();
             headers.set("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36");
@@ -224,7 +250,6 @@ public class SsProvider implements ListingProvider {
 
             Document doc = Jsoup.parse(html);
 
-            // Fuel: tdo_15
             Element fuelEl = doc.getElementById("tdo_15");
             if (fuelEl != null && listing.getFuelType() == null) {
                 String fuelText = fuelEl.text().trim().toLowerCase();
@@ -235,7 +260,6 @@ public class SsProvider implements ListingProvider {
                 else if (fuelText.contains("gāze")) listing.setFuelType("Gas");
             }
 
-            // Mileage: tdo_16
             Element kmEl = doc.getElementById("tdo_16");
             if (kmEl != null && listing.getMileage() == null) {
                 String kmText = kmEl.text().replaceAll("[^0-9]", "");
