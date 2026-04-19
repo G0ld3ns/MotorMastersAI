@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import React from 'react';
 import { BrowserRouter, Routes, Route, Navigate, Link } from 'react-router-dom'; // Pridėtas Link
 import DefectImpactPage from './pages/DefectImpactPage';
 import PhotoUpload from "./components/PhotoUpload";
