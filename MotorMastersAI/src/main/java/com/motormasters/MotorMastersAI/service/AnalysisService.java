@@ -1,7 +1,9 @@
 package com.motormasters.MotorMastersAI.service;
 
 import com.motormasters.MotorMastersAI.dto.AnalysisRequestDTO;
+import com.motormasters.MotorMastersAI.dto.AnalysisResultDTO;
 import com.motormasters.MotorMastersAI.entity.AnalysisRequest;
+import com.motormasters.MotorMastersAI.model.DefectResult;
 import com.motormasters.MotorMastersAI.repository.AnalysisRequestRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.scheduling.annotation.Async;
@@ -12,6 +14,7 @@ import org.springframework.stereotype.Service;
 public class AnalysisService {
 
   private final AnalysisRequestRepository repository;
+  private final DefectService defectService;
 
   public String createAnalysisRequest(AnalysisRequestDTO dto) {
 
@@ -27,19 +30,42 @@ public class AnalysisService {
 
     repository.save(request);
 
-    triggerGeminiAsync(request.getRequestId());
+    triggerGeminiAsync(request.getRequestId(), request.getDefects());
 
     return request.getRequestId();
   }
 
   @Async
-  public void triggerGeminiAsync(String requestId) {
+  public void triggerGeminiAsync(String requestId, String defectsDescription) {
+    if (defectsDescription != null && !defectsDescription.isEmpty()) {
+      // Analizuoti visus defektus per Gemini ir sukurti atskirus įrašus
+      defectService.analyzeMultipleDefectsWithGemini(defectsDescription, requestId);
+    }
+  }
 
-    // Mock Gemini request
-    var data = "Mock Gemini analysis request for id " + requestId;
-
-    System.out.println(data);
-
-    // Čia vėliau bus GeminiAdapter
+  public AnalysisResultDTO getAnalysisResult(String requestId) {
+    var analysisRequest = repository.findByRequestId(requestId);
+    
+    if (analysisRequest.isEmpty()) {
+      throw new IllegalArgumentException("Analysis request not found with ID: " + requestId);
+    }
+    
+    AnalysisRequest request = analysisRequest.get();
+    var defectImpact = defectService.getDefectImpact(requestId);
+    
+    return new AnalysisResultDTO(
+        request.getRequestId(),
+        request.getVin(),
+        request.getMake(),
+        request.getModel(),
+        request.getYear(),
+        request.getMileage(),
+        request.getFuelType(),
+        request.getDefects(),
+        defectImpact.getDefects(),
+        defectImpact.getTotalImpactEur(),
+        defectImpact.getTotalImpactPct()
+    );
   }
 }
+
