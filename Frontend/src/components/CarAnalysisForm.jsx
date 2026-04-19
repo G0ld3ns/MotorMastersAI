@@ -153,15 +153,18 @@ export default function CarAnalysisForm() {
 
       const result = await response.json();
 
-      const requestId = result.request_id || result.requestId || result.id;
+       const requestId = result.request_id || result.requestId || result.id;
 
-      if (!requestId) {
-        setSubmitError("No request id returned by server");
-        setLoading(false);
-        return;
-      }
+       if (!requestId) {
+         setSubmitError("No request id returned by server");
+         setLoading(false);
+         return;
+       }
 
-      navigate(`/upload/${requestId}`);
+       // Saugau request ID localStorage
+       localStorage.setItem('lastRequestId', requestId);
+
+       navigate(`/upload/${requestId}`);
 
     } catch (err) {
 
