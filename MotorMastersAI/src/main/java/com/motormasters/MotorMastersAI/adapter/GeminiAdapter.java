@@ -30,11 +30,11 @@ public class GeminiAdapter {
                     {
                       "parts": [
                         {
-                          "text": "Esi automobilio defektų vertinimo ekspertas. Įvertink šį defektą. Tavo atsakymas PRIVALO būti griežtai JSON formatu, atitinkančiu šią struktūrą: {\\"type\\": \\"\\", \\"severity\\": \\"LOW\\"|\\"MEDIUM\\"|\\"HIGH\\", \\"impactType\\": \\"BODY\\"|\\"INTERIOR\\"|\\"CHASSIS\\"|\\"UNKNOWN\\", \\"priceImpactEur\\": 0.0, \\"priceImpactPct\\": 0.0, \\"impactUnknown\\": false}. Niekada negrąžink jokio papildomo teksto prieš arba po JSON. Defektas: %s"}
-                      ]
-                    }
-                  ]
-                }
+                          "text": "Esi automobilio defektų vertinimo ekspertas. Jei yra vienas defektas, grąžink jį JSON objektu. Jei yra keli defektai, grąžink JSON masyvą su objektais. Kiekvienas objektas PRIVALO atitikti šią struktūrą: {\\"type\\": \\"\\", \\"severity\\": \\"LOW\\"|\\"MEDIUM\\"|\\"HIGH\\", \\"impactType\\": \\"BODY\\"|\\"INTERIOR\\"|\\"CHASSIS\\"|\\"UNKNOWN\\", \\"priceImpactEur\\": 0.0, \\"priceImpactPct\\": 0.0, \\"impactUnknown\\": false}. Niekada negrąžink jokio papildomo teksto prieš arba po JSON. Defektai: %s"}
+                       ]
+                     }
+                   ]
+                 }
                 """.formatted(defectDescription);
 
         try {

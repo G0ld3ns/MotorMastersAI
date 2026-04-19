@@ -6,6 +6,7 @@ import com.motormasters.MotorMastersAI.service.DefectService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import java.util.List;
 
 @RestController
 @RequestMapping("/api/defects")
@@ -32,6 +33,18 @@ public class DefectController {
     @GetMapping("/impact")
     public ResponseEntity<DefectImpactResponse> getImpact(
             @RequestParam("requestId") String requestId) {
+        return ResponseEntity.ok(defectService.getDefectImpact(requestId));
+    }
+
+    @GetMapping
+    public ResponseEntity<List<DefectResult>> getDefectsByRequestId(
+            @RequestParam("requestId") String requestId) {
+        return ResponseEntity.ok(defectService.getDefectsByRequestId(requestId));
+    }
+
+    @GetMapping("/{requestId}")
+    public ResponseEntity<DefectImpactResponse> getDefects(
+            @PathVariable String requestId) {
         return ResponseEntity.ok(defectService.getDefectImpact(requestId));
     }
 }

@@ -10,6 +10,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import java.util.List;
+import java.util.ArrayList;
 import java.util.stream.Collectors;
 
 @Service
@@ -63,6 +64,73 @@ public class DefectService {
         return defectRepository.save(defect);
     }
 
+    /**
+     * Analizuoja Gemini atsako masyvą ir sukuria kelis defektus atskirai
+     */
+    public List<DefectResult> analyzeMultipleDefectsWithGemini(String defectsDescription, String requestId) {
+        List<DefectResult> results = new ArrayList<>();
+
+        try {
+            String geminiResponse = geminiAdapter.analyzeDefects(defectsDescription);
+            String jsonStr = extractJson(geminiResponse);
+            JsonNode json = objectMapper.readTree(jsonStr);
+
+            // Jei tai yra masyvas, iteruoti per kiekvieną elementą
+            if (json.isArray()) {
+                for (JsonNode defectNode : json) {
+                    DefectResult defect = createDefectFromNode(defectNode, requestId);
+                    DefectResult saved = defectRepository.save(defect);
+                    results.add(saved);
+                    System.out.println("Defect analyzed: " + saved.getType() + " with severity: " + saved.getSeverity());
+                }
+            } else {
+                // Jei tai vienas objektas, sutvarkyti jį
+                DefectResult defect = createDefectFromNode(json, requestId);
+                DefectResult saved = defectRepository.save(defect);
+                results.add(saved);
+                System.out.println("Defect analyzed: " + saved.getType() + " with severity: " + saved.getSeverity());
+            }
+
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+
+        return results;
+    }
+
+    /**
+     * Sukuria DefectResult iš JsonNode
+     */
+    private DefectResult createDefectFromNode(JsonNode node, String requestId) {
+        DefectResult defect = new DefectResult();
+        defect.setRequestId(requestId);
+        defect.setSource(DefectResult.Source.TEXT);
+
+        defect.setType(node.path("type").asText("UNKNOWN"));
+        defect.setImpactUnknown(node.path("impactUnknown").asBoolean(false));
+
+        try {
+            defect.setSeverity(DefectResult.Severity.valueOf(
+                    node.path("severity").asText("MEDIUM")));
+        } catch (IllegalArgumentException e) {
+            defect.setSeverity(DefectResult.Severity.MEDIUM);
+        }
+
+        try {
+            String impactTypeStr = node.path("impactType").asText("UNKNOWN");
+            defect.setImpactType(DefectResult.ImpactType.valueOf(impactTypeStr));
+        } catch (IllegalArgumentException e) {
+            defect.setImpactType(DefectResult.ImpactType.UNKNOWN);
+        }
+
+        if (!defect.getImpactUnknown()) {
+            defect.setPriceImpactEur(node.path("priceImpactEur").asDouble(0.0));
+            defect.setPriceImpactPct(node.path("priceImpactPct").asDouble(0.0));
+        }
+
+        return defect;
+    }
+
     public DefectImpactResponse getDefectImpact(String requestId) {
         List<DefectResult> defects = defectRepository.findByRequestId(requestId);
 
@@ -83,7 +151,21 @@ public class DefectService {
         return new DefectImpactResponse(items, totalEur, totalPct);
     }
 
+    public List<DefectResult> getDefectsByRequestId(String requestId) {
+        return defectRepository.findByRequestId(requestId);
+    }
+
     private String extractJson(String text) {
+        // Jei pradedasi su [ (masyvu), grąžinti kaip yra
+        int arrayStart = text.indexOf("[");
+        if (arrayStart >= 0) {
+            int arrayEnd = text.lastIndexOf("]") + 1;
+            if (arrayEnd > arrayStart) {
+                return text.substring(arrayStart, arrayEnd);
+            }
+        }
+
+        // Jei pradedasi su { (objektu)
         int start = text.indexOf("{");
         int end = text.lastIndexOf("}") + 1;
         if (start >= 0 && end > start) {
