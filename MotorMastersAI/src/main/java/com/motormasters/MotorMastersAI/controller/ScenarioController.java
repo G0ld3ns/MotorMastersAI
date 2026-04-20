@@ -26,4 +26,9 @@ public class ScenarioController {
             @RequestParam("request_id") String requestId) {
         return ResponseEntity.ok(scenarioService.getScenarios(requestId));
     }
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> deleteScenario(@PathVariable Long id) {
+        scenarioService.deleteScenario(id);
+        return ResponseEntity.ok().build();
+    }
 }

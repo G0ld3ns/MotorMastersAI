@@ -1,0 +1,9 @@
+package com.motormasters.MotorMastersAI.repository;
+
+import com.motormasters.MotorMastersAI.model.ScenarioResult;
+import org.springframework.data.jpa.repository.JpaRepository;
+import java.util.List;
+
+public interface ScenarioRepository extends JpaRepository<ScenarioResult, Long> {
+    List<ScenarioResult> findByRequestId(String requestId);
+}

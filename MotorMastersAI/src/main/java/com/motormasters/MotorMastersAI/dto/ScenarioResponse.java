@@ -2,11 +2,14 @@ package com.motormasters.MotorMastersAI.dto;
 
 import lombok.AllArgsConstructor;
 import lombok.Data;
+import lombok.NoArgsConstructor;
 import java.util.List;
 
 @Data
 @AllArgsConstructor
+@NoArgsConstructor // Reikalinga, kad Spring galėtų lengvai kurti objektą
 public class ScenarioResponse {
+    private Long id;            // Pridėtas DB ID laukas
     private String requestId;
     private String scenarioType;
     private Double revenue;
