@@ -38,6 +38,15 @@ public class AnalysisRequest {
   @Column(name = "defects")
   private String defects;
 
+  @Column(name = "average_price")
+  private Integer averagePrice;
+
+  @Column(name = "purchase_price")
+  private Integer purchasePrice;
+
+  @Column(name = "repair_costs")
+  private Double repairCosts;
+
   @Column(name = "status")
   private String status;
 
