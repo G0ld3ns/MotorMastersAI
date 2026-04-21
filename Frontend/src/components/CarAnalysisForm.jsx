@@ -25,7 +25,7 @@ export default function CarAnalysisForm() {
     year: "",
     mileage: "",
       fuelType: "",
-    defects: ""
+    description: ""
   });
 
   const [errors, setErrors] = useState({});
@@ -106,7 +106,7 @@ export default function CarAnalysisForm() {
       year: parseInt(form.year),
       mileage: parseInt(form.mileage),
         fuelType: form.fuelType,
-      defects: form.defects
+      description: form.description
     };
 
     try {
@@ -279,13 +279,15 @@ export default function CarAnalysisForm() {
 
                 <Grid item xs={12}>
                   <TextField
-                      label="Known Defects"
-                      name="defects"
-                      value={form.defects}
+                      label="Aprašymas (Description)"
+                      name="description"
+                      value={form.description}
                       onChange={handleChange}
                       multiline
-                      rows={3}
+                      rows={5}
                       fullWidth
+                      placeholder="Įveskite skelbimo tekstą arba aprašymą... pvz.: Automobilis su rūdimis, yra įbrėžimų, variklis bilda."
+                      helperText="Gemini automatiškai aptiks defektus iš teksto"
                   />
                 </Grid>
 

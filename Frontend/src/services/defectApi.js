@@ -2,10 +2,6 @@ import axios from 'axios';
 
 const API = axios.create({
     baseURL: 'http://localhost:8080/api',
-    auth: {
-        username: 'user',
-        password: 'password'
-    }
 });
 
 export const addDefect = (defect) => API.post('/defects', defect);

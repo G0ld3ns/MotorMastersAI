@@ -23,6 +23,45 @@ public class GeminiAdapter {
         this.objectMapper = objectMapper;
     }
 
+    public String analyzeListingText(String listingText) {
+        String requestBody = """
+                {
+                  "contents": [
+                    {
+                      "parts": [
+                        {
+                          "text": "Esi automobilio skelbimo teksto analizės ekspertas. Išanalizuok šį skelbimo tekstą ir rask visus paminėtus defektus ar problemas. Grąžink JSON masyvą. Jei defektų nerasta, grąžink tuščią masyvą []. Kiekvienas elementas PRIVALO turėti šiuos laukus: {\\"type\\": \\"trumpas defekto pavadinimas angliškai\\", \\"matchedPhrase\\": \\"tikslus žodis ar frazė iš teksto kuri nurodė defektą\\", \\"severity\\": \\"LOW\\"|\\"MEDIUM\\"|\\"HIGH\\"}. Severity taisyklės: HIGH - variklio, pavarų dėžės, važiuoklės problemos, įtrūkimai; MEDIUM - rūdys, įlenkimai, dažų pažeidimai, padangų dėvėjimas; LOW - kosmetiniai įbrėžimai, salono pažeidimai. Grąžink TIK JSON masyvą, be jokio papildomo teksto. Skelbimo tekstas: %s"
+                        }
+                      ]
+                    }
+                  ]
+                }
+                """.formatted(listingText.replace("\"", "\\\""));
+
+        try {
+            String response = webClient.post()
+                    .uri("/v1beta/models/gemini-2.5-flash:generateContent?key=" + apiKey)
+                    .header("Content-Type", "application/json")
+                    .bodyValue(requestBody)
+                    .retrieve()
+                    .onStatus(status -> status.isError(), clientResponse ->
+                            clientResponse.bodyToMono(String.class)
+                                    .map(body -> new RuntimeException("HTTP klaida: " + body))
+                    )
+                    .bodyToMono(String.class)
+                    .block();
+
+            JsonNode root = objectMapper.readTree(response);
+            return root.path("candidates").get(0)
+                    .path("content").path("parts").get(0)
+                    .path("text").asText();
+
+        } catch (Exception e) {
+            e.printStackTrace();
+            return "[]";
+        }
+    }
+
     public String analyzeDefects(String defectDescription) {
         String requestBody = """
                 {

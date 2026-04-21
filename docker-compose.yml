@@ -1,0 +1,49 @@
+services:
+  motormastersai-mysql:
+    image: mysql:8.0
+    container_name: motormastersai-mysql
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: motormastersai_db
+      MYSQL_USER: motormastersai_user
+      MYSQL_PASSWORD: motormastersai_pass
+    ports:
+      - "3307:3306"
+    volumes:
+      - motormastersai_mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      timeout: 20s
+      retries: 10
+
+  motormastersai-backend:
+    build:
+      context: ./MotorMastersAI
+      dockerfile: Dockerfile
+    container_name: motormastersai-backend
+    restart: always
+    ports:
+      - "8080:8080"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://motormastersai-mysql:3306/motormastersai_db
+      SPRING_DATASOURCE_USERNAME: motormastersai_user
+      SPRING_DATASOURCE_PASSWORD: motormastersai_pass
+      GEMINI_API_KEY: AIzaSyCnitZ6dbzPXWCTMT7QU-pWfrFhx0lJG18
+    depends_on:
+      motormastersai-mysql:
+        condition: service_healthy
+
+  motormastersai-frontend:
+    build:
+      context: ./Frontend
+      dockerfile: Dockerfile
+    container_name: motormastersai-frontend
+    restart: always
+    ports:
+      - "5173:5173"
+    depends_on:
+      - motormastersai-backend
+
+volumes:
+  motormastersai_mysql_data:

@@ -20,7 +20,7 @@ public class AnalysisRequestDTO {
   @Min(value = 0, message = "Mileage must be positive")
   private Integer mileage;
 
-  private String defects;
+  private String description;
 
   private String make;
   private String model;
