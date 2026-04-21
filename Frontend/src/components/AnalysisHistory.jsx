@@ -56,18 +56,24 @@ export default function AnalysisHistory() {
     const [error, setError] = useState(null);
 
     useEffect(() => {
-        // Try to fetch from backend, fall back to hardcoded
         const fetchHistory = async () => {
             try {
-                const response = await fetch(
-                    "http://localhost:8080/history?userId=user-001"
-                );
-                if (!response.ok) throw new Error("Backend neatsakė");
+                const response = await fetch("http://localhost:8080/analysis");
+                if (!response.ok) throw new Error(`Serverio klaida: ${response.status}`);
                 const data = await response.json();
-                setHistory(data.length > 0 ? data : HARDCODED_HISTORY);
-            } catch {
-                // Backend not available — use hardcoded data
-                setHistory(HARDCODED_HISTORY);
+                const mapped = data.map(item => ({
+                    id: item.requestId,
+                    userId: "–",
+                    carMake: item.make,
+                    carModel: item.model,
+                    carYear: item.year,
+                    analysisResult: item.defects,
+                    status: item.status || "COMPLETED",
+                    createdAt: item.createdAt,
+                }));
+                setHistory(mapped);
+            } catch (err) {
+                setError(`Nepavyko gauti istorijos: ${err.message}`);
             } finally {
                 setLoading(false);
             }
@@ -76,8 +82,12 @@ export default function AnalysisHistory() {
         fetchHistory();
     }, []);
 
-    const formatDate = (dateStr) => {
-        const d = new Date(dateStr);
+    const formatDate = (dateVal) => {
+        if (!dateVal) return "–";
+        const d = Array.isArray(dateVal)
+            ? new Date(dateVal[0], dateVal[1] - 1, dateVal[2], dateVal[3] ?? 0, dateVal[4] ?? 0)
+            : new Date(dateVal);
+        if (isNaN(d)) return "–";
         return d.toLocaleDateString("lt-LT", {
             year: "numeric",
             month: "2-digit",
