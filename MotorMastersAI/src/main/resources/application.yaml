@@ -4,8 +4,14 @@ spring:
     username: motormastersai_user
     password: motormastersai_pass
     driver-class-name: com.mysql.cj.jdbc.Driver
-
   jpa:
     hibernate:
       ddl-auto: update
     show-sql: true
+
+gemini:
+  api:
+    key: ${GEMINI_API_KEY}
+
+server:
+  port: 8080

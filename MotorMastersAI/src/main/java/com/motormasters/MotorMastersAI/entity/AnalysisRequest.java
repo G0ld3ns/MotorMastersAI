@@ -3,88 +3,51 @@ package com.motormasters.MotorMastersAI.entity;
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
 import java.util.UUID;
+import lombok.Getter;
+import lombok.Setter;
 
 @Entity
+@Getter
+@Setter
 @Table(name = "analysis_requests")
 public class AnalysisRequest {
 
-    @Id
-    @Column(name = "request_id", nullable = false, updatable = false)
-    private UUID requestId;
+  @Id
+  @Column(name = "request_id")
+  private String requestId;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "user_id")
-    private User user;
+  @Column(name = "vin")
+  private String vin;
 
-    @Column(name = "input_type")
-    private String inputType;
+  @Column(name = "make")
+  private String make;
 
-    @Column(name = "vin")
-    private String vin;
+  @Column(name = "model")
+  private String model;
 
-    @Column(name = "make")
-    private String make;
+  // Use a non-reserved column name in the DB to avoid H2 SQL syntax issues
+  @Column(name = "vehicle_year")
+  private Integer year;
 
-    @Column(name = "model")
-    private String model;
+  @Column(name = "mileage")
+  private Integer mileage;
 
-    @Column(name = "year")
-    private Integer year;
+  @Column(name = "fuel_type")
+  private String fuelType;
 
-    @Column(name = "mileage")
-    private Integer mileage;
+  @Column(name = "description", length = 5000)
+  private String description;
 
-    @Column(name = "status")
-    private String status;
+  @Column(name = "status")
+  private String status;
 
-    @Column(name = "created_at")
-    private LocalDateTime createdAt;
+  @Column(name = "created_at")
+  private LocalDateTime createdAt;
 
-    @Column(name = "result_view_ready_at")
-    private LocalDateTime resultViewReadyAt;
+  public AnalysisRequest() {
+    this.requestId = UUID.randomUUID().toString();
+    this.createdAt = LocalDateTime.now();
+    this.status = "QUEUED";
+  }
 
-    public AnalysisRequest() {}
-
-    @PrePersist
-    public void prePersist() {
-        if (this.requestId == null) {
-            this.requestId = UUID.randomUUID();
-        }
-        if (this.createdAt == null) {
-            this.createdAt = LocalDateTime.now();
-        }
-    }
-
-    public UUID getRequestId() { return requestId; }
-    public void setRequestId(UUID requestId) { this.requestId = requestId; }
-
-    public User getUser() { return user; }
-    public void setUser(User user) { this.user = user; }
-
-    public String getInputType() { return inputType; }
-    public void setInputType(String inputType) { this.inputType = inputType; }
-
-    public String getVin() { return vin; }
-    public void setVin(String vin) { this.vin = vin; }
-
-    public String getMake() { return make; }
-    public void setMake(String make) { this.make = make; }
-
-    public String getModel() { return model; }
-    public void setModel(String model) { this.model = model; }
-
-    public Integer getYear() { return year; }
-    public void setYear(Integer year) { this.year = year; }
-
-    public Integer getMileage() { return mileage; }
-    public void setMileage(Integer mileage) { this.mileage = mileage; }
-
-    public String getStatus() { return status; }
-    public void setStatus(String status) { this.status = status; }
-
-    public LocalDateTime getCreatedAt() { return createdAt; }
-    public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
-
-    public LocalDateTime getResultViewReadyAt() { return resultViewReadyAt; }
-    public void setResultViewReadyAt(LocalDateTime resultViewReadyAt) { this.resultViewReadyAt = resultViewReadyAt; }
 }

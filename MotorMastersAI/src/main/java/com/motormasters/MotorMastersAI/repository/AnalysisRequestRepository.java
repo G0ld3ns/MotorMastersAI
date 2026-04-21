@@ -3,9 +3,8 @@ package com.motormasters.MotorMastersAI.repository;
 import com.motormasters.MotorMastersAI.entity.AnalysisRequest;
 import org.springframework.data.jpa.repository.JpaRepository;
 
-import java.util.List;
-import java.util.UUID;
+import java.util.Optional;
 
-public interface AnalysisRequestRepository extends JpaRepository<AnalysisRequest, UUID> {
-    List<AnalysisRequest> findByUser_UserIdOrderByCreatedAtDesc(UUID userId);
+public interface AnalysisRequestRepository extends JpaRepository<AnalysisRequest, String> {
+    Optional<AnalysisRequest> findByRequestId(String requestId);
 }

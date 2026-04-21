@@ -11,9 +11,9 @@ import org.springframework.web.bind.annotation.*;
 @CrossOrigin(origins = "http://localhost:5173") // Vite dev server
 public class TextAnalysisController {
 
-    private final DefectService defectService;
+    private final TextDefectService defectService;
 
-    public TextAnalysisController(DefectService defectService) {
+    public TextAnalysisController(TextDefectService defectService) {
         this.defectService = defectService;
     }
 
