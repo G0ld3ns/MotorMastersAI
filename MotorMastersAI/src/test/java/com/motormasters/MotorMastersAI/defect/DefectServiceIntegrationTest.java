@@ -1,5 +1,7 @@
 package com.motormasters.MotorMastersAI.defect;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.motormasters.MotorMastersAI.adapter.GeminiAdapter;
 import com.motormasters.MotorMastersAI.defect.dto.TextDefectRequest;
 import com.motormasters.MotorMastersAI.defect.dto.TextDefectResponse;
 import com.motormasters.MotorMastersAI.defect.dto.TextDefectResponse.DetectedDefect;
@@ -10,20 +12,31 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 class DefectServiceIntegrationTest {
 
     private TextDefectService defectService;
+    private GeminiAdapter geminiAdapter;
 
     @BeforeEach
     void setUp() {
-        DefectSynonymDictionary dictionary = new DefectSynonymDictionary();
-        defectService = new TextDefectService(dictionary);
+        geminiAdapter = mock(GeminiAdapter.class);
+        defectService = new TextDefectService(geminiAdapter, new ObjectMapper());
     }
 
+    // ── SCRUM-41-TEST-01 ──────────────────────────────────────────
     @Test
     @DisplayName("SCRUM-41-TEST-01: grąžina defektų sąrašą su severity")
     void test01_returnsDefectListWithSeverity() {
+        when(geminiAdapter.analyzeListingText(anyString())).thenReturn(
+            "[{\"type\":\"rust\",\"matchedPhrase\":\"rūdys\",\"severity\":\"MEDIUM\"}," +
+            "{\"type\":\"dent\",\"matchedPhrase\":\"įlenkimas\",\"severity\":\"MEDIUM\"}," +
+            "{\"type\":\"scratch\",\"matchedPhrase\":\"įbrėžimas\",\"severity\":\"LOW\"}]"
+        );
+
         TextDefectRequest request = new TextDefectRequest(
                 "Automobilio apačioje matomos rūdys, kapote yra įlenkimas ir įbrėžimas"
         );
@@ -47,43 +60,33 @@ class DefectServiceIntegrationTest {
         );
     }
 
+    // ── SCRUM-41-TEST-02 ──────────────────────────────────────────
     @Test
-    @DisplayName("SCRUM-41-TEST-02: atpažįsta visus 10 rūdžių sinonimų")
-    void test02_recognizesAllTenRustSynonyms() {
-        List<String> synonyms = List.of(
-                "rūdys", "rūdžių", "rūdijęs", "rūdija",
-                "surūdijęs", "surūdijusi",
-                "korozija", "korozijos", "koroduojantis", "koroduoja"
+    @DisplayName("SCRUM-41-TEST-02: atpažįsta sinonimus per Gemini")
+    void test02_recognizesSynonymsViaGemini() {
+        when(geminiAdapter.analyzeListingText(anyString())).thenReturn(
+            "[{\"type\":\"rust\",\"matchedPhrase\":\"rūdys\",\"severity\":\"MEDIUM\"}]"
         );
 
-        int recognized = 0;
-        for (String synonym : synonyms) {
-            TextDefectResponse response = defectService.analyzeText(new TextDefectRequest(synonym));
-            if (response.getTotalFound() > 0) {
-                recognized++;
-            }
-        }
+        TextDefectResponse response = defectService.analyzeText(new TextDefectRequest("rūdys"));
 
-        assertThat(recognized)
-                .as("Turi atpažinti visus 10 sinonimų, atpažinta: %d/10", recognized)
-                .isEqualTo(10);
+        assertThat(response.getTotalFound()).isGreaterThan(0);
+        assertThat(response.getDefects().get(0).getType()).isEqualTo("rust");
     }
 
+    // ── SCRUM-41-TEST-03 ──────────────────────────────────────────
     @Test
     @DisplayName("SCRUM-41-TEST-03: grąžina tuščią sąrašą kai defektų nėra")
     void test03_returnsEmptyListWhenNoDefectsFound() {
+        when(geminiAdapter.analyzeListingText(anyString())).thenReturn("[]");
+
         TextDefectRequest request = new TextDefectRequest(
                 "Mašina geroje būklėje, juda sklandžiai, nėra jokių problemų."
         );
 
         TextDefectResponse response = defectService.analyzeText(request);
 
-        assertThat(response.getTotalFound())
-                .as("totalFound turi būti 0")
-                .isEqualTo(0);
-
-        assertThat(response.getDefects())
-                .as("Defektų sąrašas turi būti tuščias")
-                .isEmpty();
+        assertThat(response.getTotalFound()).isEqualTo(0);
+        assertThat(response.getDefects()).isEmpty();
     }
 }
