@@ -60,7 +60,7 @@ tasks.named('test') {
     useJUnitPlatform()
 }
 
-// Pridėk šį bloką
+// .env failo nuskaitymas bootRun metu
 tasks.named('bootRun') {
     doFirst {
         def envFile = file('.env')

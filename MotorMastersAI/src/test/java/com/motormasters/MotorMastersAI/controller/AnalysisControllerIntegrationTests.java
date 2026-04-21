@@ -39,7 +39,7 @@ public class AnalysisControllerIntegrationTests {
 
     @Test
     void ShouldSuccessfulyCreateAnalysisRequest() throws Exception {
-        String json = "{\"vin\":\"1HGCM82633A004352\",\"year\":2020,\"mileage\":12345,\"make\":\"Honda\",\"model\":\"Accord\"}";
+        String json = "{\"vin\":\"1HGCM82633A004352\",\"year\":2020,\"mileage\":12345,\"make\":\"Honda\",\"model\":\"Accord\",\"purchasePrice\":15000}";
 
         mvc.perform(post("/analysis")
                         .contentType("application/json")

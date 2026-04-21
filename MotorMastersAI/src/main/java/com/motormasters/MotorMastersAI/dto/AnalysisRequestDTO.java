@@ -26,5 +26,8 @@ public class AnalysisRequestDTO {
   private String model;
   private String fuelType;
 
-
+//  @NotNull(message = "Purchase price is required")
+  @Min(value = 0, message = "Purchase price must be positive")
+  private Integer purchasePrice;
 }
+
