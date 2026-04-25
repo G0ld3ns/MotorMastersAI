@@ -1,15 +1,13 @@
 import React, { useState } from 'react';
 import { calculateScenario } from '../../services/scenarioApi';
 
-export default function ScenarioForm({ onResult }) {
+export default function ScenarioForm({ onResult, initialRevenue = '', initialRepairCost = '', requestId }) {
     const [form, setForm] = useState({
-        requestId: '',
         scenarioType: 'SELL_AS_IS',
-        revenue: '',
+        revenue: initialRevenue,
         purchasePrice: '',
-        repairCost: '',
-        logisticsCost: '',
-        confidence: ''
+        repairCost: initialRepairCost,
+        logisticsCost: ''
     });
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState(null);
@@ -20,14 +18,15 @@ export default function ScenarioForm({ onResult }) {
         try {
             const res = await calculateScenario({
                 ...form,
-                revenue: parseFloat(form.revenue),
-                purchasePrice: parseFloat(form.purchasePrice),
+                requestId: requestId, // DABAR ŠIS KINTAMASIS BUS MATOMAS
+                revenue: parseFloat(form.revenue) || 0,
+                purchasePrice: parseFloat(form.purchasePrice) || 0,
                 repairCost: parseFloat(form.repairCost) || 0,
-                logisticsCost: parseFloat(form.logisticsCost) || 0,
-                confidence: parseFloat(form.confidence)
+                logisticsCost: parseFloat(form.logisticsCost) || 0
             });
             onResult(res.data);
-        } catch{
+        } catch (err) {
+            console.error("Siuntimo klaida:", err);
             setError('Klaida skaičiuojant scenarijų');
         }
         setLoading(false);
@@ -39,12 +38,8 @@ export default function ScenarioForm({ onResult }) {
                 <h5 className="card-title mb-3">Naujas scenarijus</h5>
 
                 <div className="row">
-                    <div className="col-md-6 mb-2">
-                        <input className="form-control" placeholder="Užklausos ID"
-                               value={form.requestId}
-                               onChange={e => setForm({...form, requestId: e.target.value})}/>
-                    </div>
-                    <div className="col-md-6 mb-2">
+                    <div className="col-md-6 mb-3">
+                        <label className="form-label" style={{fontSize: '0.85rem', marginBottom: '0.3rem', display: 'block', textAlign: 'left'}}>Scenarijaus tipas</label>
                         <select className="form-select"
                                 value={form.scenarioType}
                                 onChange={e => setForm({...form, scenarioType: e.target.value})}>
@@ -53,30 +48,29 @@ export default function ScenarioForm({ onResult }) {
                             <option value="EXPORT">Eksportuoti</option>
                         </select>
                     </div>
-                    <div className="col-md-6 mb-2">
-                        <input className="form-control" placeholder="Pajamos (€)"
+                    <div className="col-md-6 mb-3">
+                        <label className="form-label" style={{fontSize: '0.85rem', marginBottom: '0.3rem', display: 'block', textAlign: 'left'}}>Pajamos (€)</label>
+                        <input className="form-control"
                                type="number" value={form.revenue}
                                onChange={e => setForm({...form, revenue: e.target.value})}/>
                     </div>
-                    <div className="col-md-6 mb-2">
-                        <input className="form-control" placeholder="Pirkimo kaina (€)"
+                    <div className="col-md-6 mb-3">
+                        <label className="form-label" style={{fontSize: '0.85rem', marginBottom: '0.3rem', display: 'block', textAlign: 'left'}}>Pirkimo kaina (€)</label>
+                        <input className="form-control"
                                type="number" value={form.purchasePrice}
                                onChange={e => setForm({...form, purchasePrice: e.target.value})}/>
                     </div>
-                    <div className="col-md-6 mb-2">
-                        <input className="form-control" placeholder="Remonto sąnaudos (€)"
+                    <div className="col-md-6 mb-3">
+                        <label className="form-label" style={{fontSize: '0.85rem', marginBottom: '0.3rem', display: 'block', textAlign: 'left'}}>Remonto sąnaudos (€)</label>
+                        <input className="form-control"
                                type="number" value={form.repairCost}
                                onChange={e => setForm({...form, repairCost: e.target.value})}/>
                     </div>
-                    <div className="col-md-6 mb-2">
-                        <input className="form-control" placeholder="Logistika (€) – tik eksportui"
+                    <div className="col-md-6 mb-3">
+                        <label className="form-label" style={{fontSize: '0.85rem', marginBottom: '0.3rem', display: 'block', textAlign: 'left'}}>Logistika (€) – tik eksportui</label>
+                        <input className="form-control"
                                type="number" value={form.logisticsCost}
                                onChange={e => setForm({...form, logisticsCost: e.target.value})}/>
-                    </div>
-                    <div className="col-md-6 mb-2">
-                        <input className="form-control" placeholder="Confidence (%)"
-                               type="number" value={form.confidence}
-                               onChange={e => setForm({...form, confidence: e.target.value})}/>
                     </div>
                 </div>
 
