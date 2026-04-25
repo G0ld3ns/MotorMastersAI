@@ -10,17 +10,25 @@ import org.springframework.context.annotation.Primary;
 import org.springframework.http.*;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestTemplate;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 @Primary
 @Service
 public class SsProvider implements ListingProvider {
 
     private final RestTemplate restTemplate = new RestTemplate();
+
+    private static final int DEFAULT_MAX_LISTING_AGE_DAYS = 14;
+
+    private static final DateTimeFormatter SS_DATE_FORMAT =
+            DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm");
 
     @Override
     public List<CarListing> search(CarSearchRequest request) {
@@ -55,11 +63,24 @@ public class SsProvider implements ListingProvider {
 
         for (CarListing listing : yearFiltered) {
             enrichFromDetailPage(listing);
-            try { Thread.sleep(300); } catch (InterruptedException ignored) {} // be polite
+            try { Thread.sleep(300); } catch (InterruptedException ignored) {}
         }
 
-        results = yearFiltered;
-        return results;
+        int maxAgeDays = request.getMaxListingAgeDays() == null
+                ? DEFAULT_MAX_LISTING_AGE_DAYS
+                : request.getMaxListingAgeDays();
+
+        LocalDateTime minCreatedAt = LocalDateTime.now().minusDays(maxAgeDays);
+
+        List<CarListing> freshListings = yearFiltered.stream()
+                .filter(l -> l.getCreatedAt() != null)
+                .filter(l -> !l.getCreatedAt().isBefore(minCreatedAt))
+                .collect(java.util.stream.Collectors.toList());
+
+        System.out.println("Fresh listings: " + freshListings.size()
+                + " listings from last " + maxAgeDays + " days");
+
+        return freshListings;
     }
 
     private String buildUrl(CarSearchRequest request) {
@@ -250,6 +271,9 @@ public class SsProvider implements ListingProvider {
 
             Document doc = Jsoup.parse(html);
 
+            listing.setCreatedAt(extractCreatedAt(doc));
+            System.out.println("Listing date: " + listing.getCreatedAt());
+
             Element fuelEl = doc.getElementById("tdo_15");
             if (fuelEl != null && listing.getFuelType() == null) {
                 String fuelText = fuelEl.text().trim().toLowerCase();
@@ -273,6 +297,28 @@ public class SsProvider implements ListingProvider {
         } catch (Exception e) {
             System.err.println("Detail page error for " + listing.getUrl() + ": " + e.getMessage());
         }
+    }
+
+    private LocalDateTime extractCreatedAt(Document doc) {
+        for (Element element : doc.select(".msg_footer")) {
+            String text = element.text();
+
+            Matcher matcher = Pattern
+                    .compile("Datums:?\\s*(\\d{2}\\.\\d{2}\\.\\d{4}\\s+\\d{2}:\\d{2})")
+                    .matcher(text);
+
+            if (matcher.find()) {
+                try {
+                    return LocalDateTime.parse(matcher.group(1), SS_DATE_FORMAT);
+                } catch (DateTimeParseException e) {
+                    System.err.println("Could not parse listing date: " + matcher.group(1));
+                    return null;
+                }
+            }
+        }
+
+        System.out.println("Could not find Datums field in listing detail page");
+        return null;
     }
 
     private String getFuelParam(String fuel) {

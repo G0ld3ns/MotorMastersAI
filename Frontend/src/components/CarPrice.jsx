@@ -18,6 +18,9 @@ export default function CarPrice() {
     const [listings, setListings] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
+    const [maxAgeDays, setMaxAgeDays] = useState(14);
+    const [minPrice, setMinPrice] = useState("");
+    const [maxPrice, setMaxPrice] = useState("");
 
     useEffect(() => {
         const fetchResults = async () => {
@@ -65,6 +68,46 @@ export default function CarPrice() {
             maximumFractionDigits: 0,
         }).format(value);
     };
+
+    const formatDate = (value) => {
+        if (!value) return "Data nerasta";
+
+        const date = new Date(value);
+
+        if (Number.isNaN(date.getTime())) {
+            return "Data nerasta";
+        }
+
+        return new Intl.DateTimeFormat("lt-LT", {
+            dateStyle: "short",
+            timeStyle: "short",
+        }).format(date);
+    };
+
+    const isListingFresh = (listing) => {
+        if (!listing.createdAt) return false;
+
+        const createdAt = new Date(listing.createdAt);
+
+        if (Number.isNaN(createdAt.getTime())) {
+            return false;
+        }
+
+        const minDate = new Date();
+        minDate.setDate(minDate.getDate() - Number(maxAgeDays || 14));
+
+        return createdAt >= minDate;
+    };
+
+    const filteredListings = listings.filter((listing) => {
+        const price = Number(listing.price || 0);
+
+        if (!isListingFresh(listing)) return false;
+        if (minPrice !== "" && price < Number(minPrice)) return false;
+        if (maxPrice !== "" && price > Number(maxPrice)) return false;
+
+        return true;
+    });
 
     if (loading) {
         return (
@@ -180,12 +223,48 @@ export default function CarPrice() {
                         <div>
                             <h3 className="listings-title">
                                 Panašūs skelbimai
-                                <span className="listings-count">{listings.length}</span>
+                                <span className="listings-count">{filteredListings.length}</span>
                             </h3>
 
-                            {listings.length > 0 ? (
+                            <section className="card filters-card">
+                                <div className="form-grid">
+                                    <div className="field">
+                                        <label>Skelbimo amžius dienomis</label>
+                                        <input
+                                            type="number"
+                                            min="1"
+                                            value={maxAgeDays}
+                                            onChange={(e) => setMaxAgeDays(e.target.value)}
+                                        />
+                                    </div>
+
+                                    <div className="field">
+                                        <label>Min. kaina</label>
+                                        <input
+                                            type="number"
+                                            min="0"
+                                            value={minPrice}
+                                            onChange={(e) => setMinPrice(e.target.value)}
+                                            placeholder="Pvz. 5000"
+                                        />
+                                    </div>
+
+                                    <div className="field">
+                                        <label>Max. kaina</label>
+                                        <input
+                                            type="number"
+                                            min="0"
+                                            value={maxPrice}
+                                            onChange={(e) => setMaxPrice(e.target.value)}
+                                            placeholder="Pvz. 20000"
+                                        />
+                                    </div>
+                                </div>
+                            </section>
+
+                            {filteredListings.length > 0 ? (
                                 <div className="listings-grid">
-                                    {listings.map((listing, index) => (
+                                    {filteredListings.map((listing, index) => (
                                         <a
                                             key={index}
                                             className="card listing-card"
@@ -210,19 +289,24 @@ export default function CarPrice() {
                                             <div className="listing-source">
                                                 {listing.source || "Nežinomas šaltinis"}
                                             </div>
+
+                                            <div className="listing-date">
+                                                Last updated: {formatDate(listing.createdAt)}
+                                            </div>
                                         </a>
                                     ))}
                                 </div>
                             ) : (
                                 <section className="card info-card">
                                     <p className="info-message">
-                                        Panašių skelbimų nerasta.
+                                        Tinkamų panašių skelbimų pagal pasirinktus filtrus nerasta.
                                     </p>
                                 </section>
                             )}
                         </div>
                     </section>
                 )}
+
                 <div style={{ marginBottom: "16px" }}>
                     <button
                         type="button"
@@ -231,7 +315,7 @@ export default function CarPrice() {
                             padding: "10px 16px",
                             borderRadius: "10px",
                             border: "none",
-                            background: "#8b5cf6",
+                            background: "#2563eb",
                             color: "white",
                             cursor: "pointer",
                             fontWeight: "600"

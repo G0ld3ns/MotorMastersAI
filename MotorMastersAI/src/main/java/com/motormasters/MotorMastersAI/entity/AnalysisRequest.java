@@ -35,8 +35,8 @@ public class AnalysisRequest {
   @Column(name = "fuel_type")
   private String fuelType;
 
-  @Column(name = "defects")
-  private String defects;
+  @Column(name = "description", length = 5000)
+  private String description;
 
   @Column(name = "average_price")
   private Integer averagePrice;

@@ -372,3 +372,95 @@
         grid-template-columns: 1fr;
     }
 }
+
+.filters-card {
+    margin-bottom: 20px;
+}
+
+.filters-card input {
+    width: 100%;
+}
+
+.hero-text h1 {
+    color: #000000;
+}
+
+.hero-text .accent {
+    color: #2563eb; /* blue */
+}
+
+.subtitle {
+    color: #000000;
+}
+
+.price-label {
+    color: #000000;
+    font-weight: 700;
+}
+
+.price-value {
+    color: #2563eb;
+    font-weight: 800;
+}
+
+.field label {
+    color: #000000;
+    font-weight: 600;
+}
+
+.listings-title {
+    color: #000000;
+    font-weight: 700;
+}
+
+.listings-count {
+    background: #dbeafe;
+    color: #2563eb;
+    font-weight: 700;
+}
+
+.listing-title {
+    color: #000000;
+    font-weight: 700;
+}
+
+.listing-price {
+    color: #2563eb;
+    font-weight: 800;
+}
+
+.listing-source {
+    color: #000000;
+}
+
+.listing-date {
+    color: #000000;
+}
+
+.submit-btn,
+button {
+    background: #2563eb;
+    color: #ffffff;
+}
+
+.submit-btn:hover,
+button:hover {
+    background: #1d4ed8;
+}
+
+.listing-meta span {
+    background: #2563eb;
+    color: #ffffff;
+    border-radius: 8px;
+    padding: 4px 10px;
+    font-weight: 600;
+}
+
+.filters-card label {
+    color: #000000;
+    font-weight: 600;
+}
+
+.card.price-card .main-price .price-value {
+    color: #2563eb !important;
+}
