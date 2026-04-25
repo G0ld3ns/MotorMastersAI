@@ -24,7 +24,8 @@ export default function AnalysisHistory() {
                     analysisResult: item.defects,
                     status: item.status || "COMPLETED",
                     createdAt: item.createdAt,
-                }));
+                }))
+            .sort((a, b) => getDateValue(b.createdAt) - getDateValue(a.createdAt));
                 setHistory(mapped);
             } catch (err) {
                 setError(`Nepavyko gauti istorijos: ${err.message}`);
@@ -35,6 +36,23 @@ export default function AnalysisHistory() {
 
         fetchHistory();
     }, []);
+
+    const getDateValue = (dateVal) => {
+        if (!dateVal) return 0;
+
+        const d = Array.isArray(dateVal)
+            ? new Date(
+                dateVal[0],
+                dateVal[1] - 1,
+                dateVal[2],
+                dateVal[3] ?? 0,
+                dateVal[4] ?? 0,
+                dateVal[5] ?? 0
+            )
+            : new Date(dateVal);
+
+        return Number.isNaN(d.getTime()) ? 0 : d.getTime();
+    };
 
     const formatDate = (dateVal) => {
         if (!dateVal) return "–";

@@ -32,8 +32,10 @@ function Navbar() {
                     Nauja Analizė
                 </a>
                 <Link className="nav-item nav-link" to="/defects">Defektų Poveikis</Link>
-                <Link className="nav-item nav-link" to="/history">Istorija</Link>
+
                 <Link className="nav-item nav-link" to="/scenarios">ROI Scenarijai</Link>
+
+                <Link className="nav-item nav-link" to="/history">Istorija</Link>
             </div>
         </nav>
     );
