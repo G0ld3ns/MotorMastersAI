@@ -51,8 +51,10 @@ function App() {
                     <Route path="/upload/:requestId" element={<PhotoUpload />} />
                     <Route path="/price/:requestId" element={<CarPrice />} />
                     <Route path="/defects" element={<DefectImpactPage />} />
+                    <Route path="/defects/:requestId" element={<DefectImpactPage />} />
                     <Route path="/history" element={<AnalysisHistory />} />
                     <Route path="/scenarios" element={<ScenarioPage />} />
+                    <Route path="/scenarios/:requestId" element={<ScenarioPage />} />
                     <Route path="*" element={<Navigate to="/analysis" />} />
                 </Routes>
             </div>

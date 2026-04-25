@@ -1,10 +1,12 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { useParams } from 'react-router-dom';
 import ScenarioForm from '../components/scenario/ScenarioForm';
 import ScenarioCard from '../components/scenario/ScenarioCard';
 import { getDefectImpact } from '../services/defectApi';
 import { deleteScenario } from '../services/scenarioApi';
 
 export default function ScenarioPage() {
+    const { requestId: routeRequestId } = useParams();
     const [scenarios, setScenarios] = useState([]);
     const [showHistory, setShowHistory] = useState(false);
     const [fetchedRevenue, setFetchedRevenue] = useState('');
@@ -33,7 +35,11 @@ export default function ScenarioPage() {
     // 2. Pirminis užkrovimas (F5 apsauga)
     useEffect(() => {
         const loadInitialData = async () => {
-            const storedRequestId = localStorage.getItem('lastRequestId');
+            const storedRequestId = routeRequestId || localStorage.getItem('lastRequestId');
+
+            if (storedRequestId) {
+                localStorage.setItem('lastRequestId', storedRequestId);
+            }
             const savedScenarios = localStorage.getItem('savedScenarios');
 
             if (savedScenarios) {
@@ -119,7 +125,7 @@ export default function ScenarioPage() {
                     onResult={handleResult}
                     initialRevenue={fetchedRevenue}
                     initialRepairCost={fetchedRepairCost}
-                    requestId={localStorage.getItem('lastRequestId')}
+                    requestId={routeRequestId || localStorage.getItem('lastRequestId')}
                 />
             )}
 

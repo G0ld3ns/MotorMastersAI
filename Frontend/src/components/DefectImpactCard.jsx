@@ -11,10 +11,11 @@ export default function DefectImpactCard({ defect }) {
                             defect.severity === 'HIGH' ? 'bg-danger' :
                                 defect.severity === 'MEDIUM' ? 'bg-warning text-dark' : 'bg-success'
                         }`}>
-              {defect.severity}
-            </span>
+                            {defect.severity}
+                        </span>
                         <span className="badge bg-secondary ms-2">{defect.source}</span>
                     </div>
+
                     <div className="text-end">
                         {defect.impactUnknown ? (
                             <span className="text-muted fst-italic">Impact unknown</span>
