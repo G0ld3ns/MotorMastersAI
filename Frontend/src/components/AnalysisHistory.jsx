@@ -1,55 +1,9 @@
 import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 
-const STATUS_CONFIG = {
-    COMPLETED: { label: "Atlikta",   color: "#198754", bg: "#f0fff4" },
-    FAILED:    { label: "Nepavyko", color: "#dc3545", bg: "#fff5f5" },
-    PENDING:   { label: "Vykdoma",  color: "#fd7e14", bg: "#fff8f0" },
-};
-
-const HARDCODED_HISTORY = [
-    {
-        id: 1,
-        userId: "user-001",
-        carMake: "Toyota",
-        carModel: "Corolla",
-        carYear: 2018,
-        analysisResult: "Rasta defektų: rūdys, įbrėžimai",
-        status: "COMPLETED",
-        createdAt: "2026-03-16T10:00:00",
-    },
-    {
-        id: 2,
-        userId: "user-001",
-        carMake: "BMW",
-        carModel: "320d",
-        carYear: 2020,
-        analysisResult: "Rasta defektų: variklio problema, dažų pažeidimas",
-        status: "COMPLETED",
-        createdAt: "2026-03-15T14:30:00",
-    },
-    {
-        id: 3,
-        userId: "user-001",
-        carMake: "Volkswagen",
-        carModel: "Golf",
-        carYear: 2019,
-        analysisResult: "Defektų nerasta",
-        status: "COMPLETED",
-        createdAt: "2026-03-14T09:15:00",
-    },
-    {
-        id: 4,
-        userId: "user-001",
-        carMake: "Audi",
-        carModel: "A4",
-        carYear: 2017,
-        analysisResult: null,
-        status: "FAILED",
-        createdAt: "2026-03-13T16:45:00",
-    },
-];
 
 export default function AnalysisHistory() {
+    const navigate = useNavigate();
     const [history, setHistory] = useState([]);
     const [loading, setLoading] = useState(true);
     const [selected, setSelected] = useState(null);
@@ -109,7 +63,7 @@ export default function AnalysisHistory() {
             ) : (
                 <div style={styles.list}>
                     {history.map((item) => {
-                        const cfg = STATUS_CONFIG[item.status] || STATUS_CONFIG.PENDING;
+
                         const isSelected = selected?.id === item.id;
 
                         return (
@@ -131,16 +85,7 @@ export default function AnalysisHistory() {
                     </span>
                                         <span style={styles.carYear}>{item.carYear}</span>
                                     </div>
-                                    <span
-                                        style={{
-                                            ...styles.statusBadge,
-                                            color: cfg.color,
-                                            background: cfg.bg,
-                                            border: `1px solid ${cfg.color}`,
-                                        }}
-                                    >
-                    {cfg.label}
-                  </span>
+
                                 </div>
 
                                 <div style={styles.cardDate}>{formatDate(item.createdAt)}</div>
@@ -151,10 +96,47 @@ export default function AnalysisHistory() {
                                         <hr style={styles.divider} />
                                         <p style={styles.detailLabel}>Analizės rezultatas:</p>
                                         <p style={styles.detailValue}>
-                                            {item.analysisResult || "Nėra rezultato"}
+                                            {Array.isArray(item.analysisResult)
+                                                ? item.analysisResult.map((d) => d.type || d.name || JSON.stringify(d)).join(", ")
+                                                : item.analysisResult || "Nėra rezultato"}
                                         </p>
                                         <p style={styles.detailLabel}>Vartotojas:</p>
                                         <p style={styles.detailValue}>{item.userId}</p>
+                                        <div style={styles.actionButtons}>
+                                            <button
+                                                style={styles.actionButton}
+                                                onClick={(e) => {
+                                                    e.stopPropagation();
+                                                    localStorage.setItem("lastRequestId", item.id);
+                                                    navigate(`/price/${item.id}`);
+                                                }}
+                                            >
+                                                Kainos analizė
+                                            </button>
+
+                                            <button
+                                                style={styles.actionButton}
+                                                onClick={(e) => {
+                                                    e.stopPropagation();
+                                                    localStorage.setItem("lastRequestId", item.id);
+                                                    navigate(`/defects/${item.id}`);
+                                                }}
+                                            >
+                                                Defektų poveikis
+                                            </button>
+
+                                            <button
+                                                style={styles.actionButton}
+                                                onClick={(e) => {
+                                                    e.stopPropagation();
+                                                    localStorage.setItem("lastRequestId", item.id);
+                                                    navigate(`/scenarios/${item.id}`);
+                                                }}
+                                            >
+                                                ROI skaičiavimas
+                                            </button>
+                                        </div>
+
                                     </div>
                                 )}
 
@@ -235,12 +217,7 @@ const styles = {
         padding: "0.1rem 0.4rem",
         borderRadius: 4,
     },
-    statusBadge: {
-        fontSize: "0.75rem",
-        fontWeight: 700,
-        padding: "0.2rem 0.6rem",
-        borderRadius: 20,
-    },
+
     cardDate: {
         fontSize: "0.8rem",
         color: "#aaa",
@@ -269,5 +246,22 @@ const styles = {
         color: "#aaa",
         marginTop: "0.4rem",
         textAlign: "right",
+    },
+
+    actionButtons: {
+        display: "flex",
+        gap: "0.5rem",
+        marginTop: "1rem",
+        flexWrap: "wrap",
+    },
+    actionButton: {
+        border: "none",
+        background: "#0d6efd",
+        color: "#fff",
+        padding: "0.45rem 0.75rem",
+        borderRadius: 6,
+        fontSize: "0.85rem",
+        cursor: "pointer",
+        fontWeight: 600,
     },
 };

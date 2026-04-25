@@ -1,10 +1,13 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { useParams } from 'react-router-dom';
 import DefectImpactCard from './DefectImpactCard';
 import { getDefectImpact } from '../services/defectApi';
 
 export default function DefectImpactList() {
+    const { requestId: routeRequestId } = useParams();
     const [requestId, setRequestId] = useState(
-        () => new URLSearchParams(window.location.search).get('requestId')
+        () => routeRequestId
+            || new URLSearchParams(window.location.search).get('requestId')
             || localStorage.getItem('lastRequestId')
             || ''
     );
@@ -28,6 +31,17 @@ export default function DefectImpactList() {
             setLoading(false);
         }
     };
+
+    useEffect(() => {
+        const id = routeRequestId
+            || new URLSearchParams(window.location.search).get('requestId')
+            || localStorage.getItem('lastRequestId');
+
+        if (id) {
+            setRequestId(id);
+            fetchData(id);
+        }
+    }, [routeRequestId]);
 
     const handleFetch = (e) => {
         e.preventDefault();
