@@ -87,7 +87,7 @@ public class AnalysisService {
   }
 
   public List<AnalysisScenarioDTO> getAllScenarios() {
-    List<AnalysisRequest> requests = repository.findAll();
+      List<AnalysisRequest> requests = repository.findAllByOrderByCreatedAtDesc();
     return requests.stream()
         .map(this::convertToScenarioDTO)
         .collect(Collectors.toList());
