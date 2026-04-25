@@ -79,7 +79,10 @@ public class PriceEstimationService {
                         l.getMileage(),
                         l.getFuelType(),
                         l.getUrl(),
-                        l.getSource()
+                        l.getSource(),
+                        l.getCreatedAt(),
+                        l.getCreatedAt() == null ? null : l.getCreatedAt().toLocalDate().toString(),
+                        false
                 ))
                 .toList();
 
