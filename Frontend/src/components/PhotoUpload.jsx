@@ -113,7 +113,7 @@ export default function PhotoUpload() {
                 <CardContent>
 
                     <Typography variant="h5" gutterBottom>
-                        Upload Car Photos
+                        Įkelkite automobilio nuotraukas
                     </Typography>
 
                     <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
@@ -152,7 +152,7 @@ export default function PhotoUpload() {
                         disabled={files.length === 0}
                         onClick={handleUpload}
                     >
-                        Start AI Defect Analysis
+                        Pradėti kainos analize
                     </Button>
 
                 </CardContent>

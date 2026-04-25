@@ -8,11 +8,12 @@ import {
     Typography,
     TextField,
     Button,
-    Grid,
     Alert,
     CircularProgress,
     MenuItem
 } from "@mui/material";
+
+import Grid from "@mui/material/Grid";
 
 export default function CarAnalysisForm() {
 
@@ -62,15 +63,15 @@ export default function CarAnalysisForm() {
     const newErrors = {};
 
     if (!form.vin) {
-      newErrors.vin = "VIN code is required";
+      newErrors.vin = "Reikalingas VIN kodas";
     } else if (form.vin.length !== 17) {
       newErrors.vin = "VIN must be exactly 17 characters";
     } else if (!isValidVIN(form.vin)) {
       newErrors.vin = "Invalid VIN code";
     }
 
-    if (!form.year) newErrors.year = "Year is required";
-    if (!form.mileage) newErrors.mileage = "Mileage is required";
+    if (!form.year) newErrors.year = "Reikalingi metai";
+    if (!form.mileage) newErrors.mileage = "Reikalinga rida";
 
     return newErrors;
   };
@@ -187,11 +188,11 @@ export default function CarAnalysisForm() {
           <CardContent>
 
             <Typography variant="h4" gutterBottom>
-              Car Market Analysis
+              Automobiliu rinkos kainos analizė
             </Typography>
 
             <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
-              Enter vehicle details to generate a preliminary market analysis.
+                Įveskite transporto priemonės duomenis, kad sugeneruotumėte preliminarią rinkos analizę.
             </Typography>
 
             {submitError && (
@@ -202,7 +203,7 @@ export default function CarAnalysisForm() {
 
               <Grid container spacing={2}>
 
-                <Grid item xs={12}>
+                  <Grid size={{ xs: 12, md: 6 }}>
                   <TextField
                       label="VIN"
                       name="vin"
@@ -214,9 +215,9 @@ export default function CarAnalysisForm() {
                   />
                 </Grid>
 
-                <Grid item xs={12} md={6}>
+                  <Grid size={{ xs: 12, md: 6 }}>
                   <TextField
-                      label="Make"
+                      label="Markė"
                       name="make"
                       value={form.make}
                       onChange={handleChange}
@@ -224,9 +225,9 @@ export default function CarAnalysisForm() {
                   />
                 </Grid>
 
-                <Grid item xs={12} md={6}>
+                  <Grid size={{ xs: 12, md: 6 }}>
                   <TextField
-                      label="Model"
+                      label="Modelis"
                       name="model"
                       value={form.model}
                       onChange={handleChange}
@@ -234,9 +235,9 @@ export default function CarAnalysisForm() {
                   />
                 </Grid>
 
-                <Grid item xs={12} md={6}>
+                  <Grid size={{ xs: 12, md: 6 }}>
                   <TextField
-                      label="Year"
+                      label="Metai"
                       name="year"
                       type="number"
                       value={form.year}
@@ -247,9 +248,9 @@ export default function CarAnalysisForm() {
                   />
                 </Grid>
 
-                <Grid item xs={12} md={6}>
+                  <Grid size={{ xs: 12, md: 6 }}>
                   <TextField
-                      label="Mileage (km)"
+                      label="Rida (km)"
                       name="mileage"
                       type="number"
                       value={form.mileage}
@@ -260,24 +261,24 @@ export default function CarAnalysisForm() {
                   />
                 </Grid>
 
-                  <Grid item xs={12} md={6}>
+                  <Grid size={{ xs: 12, md: 6 }}>
                       <TextField
                           select
-                          label="Fuel Type"
+                          label="Kuro tipas"
                           name="fuelType"
                           value={form.fuelType}
                           onChange={handleChange}
                           fullWidth
                       >
-                          <MenuItem value="">Select fuel type</MenuItem>
-                          <MenuItem value="Petrol">Petrol</MenuItem>
-                          <MenuItem value="Diesel">Diesel</MenuItem>
-                          <MenuItem value="Hybrid">Hybrid</MenuItem>
-                          <MenuItem value="Electric">Electric</MenuItem>
+                          <MenuItem value="">Pasirinkite kuro tipą</MenuItem>
+                          <MenuItem value="Benzinas">Benzinas</MenuItem>
+                          <MenuItem value="Diesel">Dyzelinas</MenuItem>
+                          <MenuItem value="Hybrid">Hybridas (Kuras/elektra)</MenuItem>
+                          <MenuItem value="Electric">Elektra</MenuItem>
                       </TextField>
                   </Grid>
 
-                <Grid item xs={12}>
+                  <Grid size={{ xs: 12 }}>
                   <TextField
                       label="Aprašymas (Description)"
                       name="description"
@@ -291,7 +292,7 @@ export default function CarAnalysisForm() {
                   />
                 </Grid>
 
-                <Grid item xs={12}>
+                  <Grid size={{ xs: 12 }}>
 
                   <Button
                       type="submit"
@@ -299,7 +300,7 @@ export default function CarAnalysisForm() {
                       size="large"
                       disabled={loading}
                   >
-                    {loading ? <CircularProgress size={24}/> : "Analyze Vehicle"}
+                    {loading ? <CircularProgress size={24}/> : "Skaičiuoti"}
                   </Button>
 
                 </Grid>
