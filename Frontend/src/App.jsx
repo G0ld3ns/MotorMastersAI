@@ -31,7 +31,8 @@ function Navbar() {
                 <a href="/analysis" className="nav-item nav-link" onClick={startNewAnalysis}>
                     Nauja Analizė
                 </a>
-
+                <Link className="nav-item nav-link" to="/defects">Defektų Poveikis</Link>
+                <Link className="nav-item nav-link" to="/scenarios">ROI Scenarijai</Link>
                 <Link className="nav-item nav-link" to="/history">Istorija</Link>
             </div>
         </nav>
