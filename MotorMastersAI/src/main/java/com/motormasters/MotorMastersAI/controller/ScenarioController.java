@@ -31,4 +31,10 @@ public class ScenarioController {
         scenarioService.deleteScenario(id);
         return ResponseEntity.ok().build();
     }
+    @GetMapping("/search")
+    public ResponseEntity<ScenarioResponse> getByCalculationId(
+            @RequestParam("calculation_id") String calculationId) {
+        // Čia turėtumėte išsikviesti servisą, kuris suranda įrašą pagal calculationId
+        return ResponseEntity.ok(scenarioService.findByCalculationId(calculationId));
+    }
 }
