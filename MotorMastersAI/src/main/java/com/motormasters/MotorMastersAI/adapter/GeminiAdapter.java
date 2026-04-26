@@ -110,4 +110,40 @@ public class GeminiAdapter {
             return null;
         }
     }
+    public String generateRoiRecommendation(String prompt) {
+        // Papildoma instrukcija Gemini, kad jis grąžintų griežtą JSON struktūrą
+        String fullPrompt = prompt + """
+             Atsakymą pateik TIK JSON formatu:
+             {
+               "recommendation": "SELL_AS_IS" | "REPAIR_THEN_SELL" | "EXPORT",
+               "reasons": ["priežastis 1", "priežastis 2", "priežastis 3"],
+               "version": "AI-v1.0"
+             }
+             """;
+
+        String requestBody = """
+            {
+              "contents": [{
+                "parts": [{ "text": "%s" }]
+              }]
+            }
+            """.formatted(fullPrompt.replace("\"", "\\\"").replace("\n", "\\n"));
+
+        try {
+            String response = webClient.post()
+                    .uri("/v1beta/models/gemini-2.5-flash:generateContent?key=" + apiKey)
+                    .header("Content-Type", "application/json")
+                    .bodyValue(requestBody)
+                    .retrieve()
+                    .bodyToMono(String.class)
+                    .block();
+
+            JsonNode root = objectMapper.readTree(response);
+            return root.path("candidates").get(0)
+                    .path("content").path("parts").get(0)
+                    .path("text").asText().replaceAll("```json", "").replaceAll("```", "").trim();
+        } catch (Exception e) {
+            return "{\"recommendation\":\"NEED_MORE_DATA\", \"reasons\":[\"Klaida kreipiantis į AI\"], \"version\":\"v1.0\"}";
+        }
+    }
 }

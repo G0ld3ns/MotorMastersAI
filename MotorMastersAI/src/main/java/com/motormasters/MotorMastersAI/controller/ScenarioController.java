@@ -1,5 +1,6 @@
 package com.motormasters.MotorMastersAI.controller;
 
+import com.motormasters.MotorMastersAI.dto.RecommendationResponse;
 import com.motormasters.MotorMastersAI.dto.ScenarioRequest;
 import com.motormasters.MotorMastersAI.dto.ScenarioResponse;
 import com.motormasters.MotorMastersAI.service.ScenarioService;
@@ -36,5 +37,9 @@ public class ScenarioController {
             @RequestParam("calculation_id") String calculationId) {
         // Čia turėtumėte išsikviesti servisą, kuris suranda įrašą pagal calculationId
         return ResponseEntity.ok(scenarioService.findByCalculationId(calculationId));
+    }
+    @GetMapping("/{requestId}/recommendation")
+    public ResponseEntity<RecommendationResponse> getRecommendation(@PathVariable String requestId) {
+        return ResponseEntity.ok(scenarioService.getAiRecommendation(requestId));
     }
 }
