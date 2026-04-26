@@ -35,7 +35,6 @@ public class ScenarioService {
             double purchasePrice = request.getPurchasePrice() != null ? request.getPurchasePrice() : 0.0;
             double totalCost = purchasePrice;
 
-            // 1. Remonto logika: Ignoruojame, jei SELL_AS_IS
             double repair = (request.getRepairCost() != null) ? request.getRepairCost() : 0.0;
             if (type != ScenarioResult.ScenarioType.SELL_AS_IS) {
                 totalCost += repair;
@@ -44,7 +43,6 @@ public class ScenarioService {
                 result.setRepairCost(0.0);
             }
 
-            // 2. Logistikos logika: Tik EXPORT atveju
             double logistics = (request.getLogisticsCost() != null) ? request.getLogisticsCost() : 0.0;
             if (type == ScenarioResult.ScenarioType.EXPORT) {
                 totalCost += logistics;
@@ -53,17 +51,13 @@ public class ScenarioService {
                 result.setLogisticsCost(0.0);
             }
 
-            // 3. Pelno skaičiavimas (suapvaliname iki 2 skaičių po kablelio centams)
             double revenue = request.getRevenue() != null ? request.getRevenue() : 0.0;
             double profit = revenue - totalCost;
             result.setProfit(Math.round(profit * 100.0) / 100.0);
 
-            // 4. ROI skaičiavimas MAKSIMALIU 0.1 TIKSLUMU
-            // Formulė: Math.round(skaicius * 10.0) / 10.0
             if (totalCost > 0) {
                 double rawRoi = (profit / totalCost) * 100.0;
-                double roundedRoi = Math.round(rawRoi * 10.0) / 10.0; // Pavyzdys: 12.56 -> 125.6 -> 126 -> 12.6
-                result.setRoi(roundedRoi);
+                result.setRoi(Math.round(rawRoi * 10.0) / 10.0);
             } else {
                 result.setRoi(0.0);
             }
@@ -72,28 +66,35 @@ public class ScenarioService {
             result.setMissingComponents(List.of());
         }
 
+        // Išsaugant suveiks @PrePersist ir sugeneruos calculationId bei createdAt
         ScenarioResult saved = scenarioRepository.save(result);
         return mapToResponse(saved);
     }
 
-    // Gražina visus scenarijus, kurie priklauso tam pačiam requestId
     public List<ScenarioResponse> getScenarios(String requestId) {
         return scenarioRepository.findByRequestId(requestId).stream()
                 .map(this::mapToResponse)
                 .collect(Collectors.toList());
     }
 
-    // Leidžia pašalinti konkretų skaičiavimą iš sąrašo
+    /**
+     * Suranda konkretų skaičiavimą pagal sekimo kodą (Auditui).
+     */
+    public ScenarioResponse findByCalculationId(String calculationId) {
+        return scenarioRepository.findByCalculationId(calculationId)
+                .map(this::mapToResponse)
+                .orElseThrow(() -> new RuntimeException("Skaičiavimas su kodu " + calculationId + " nerastas"));
+    }
+
     public void deleteScenario(Long id) {
         scenarioRepository.deleteById(id);
     }
 
     private ScenarioResponse mapToResponse(ScenarioResult s) {
-        // Sukuriame naują response objektą ir užpildome visus laukus per konstruktorių
-        // Eiliškumas turi sutapti su tavo ScenarioResponse.java klase!
         return new ScenarioResponse(
-                s.getId(),              // Tai DB PK (Long)
-                s.getRequestId(),       // Tai tavo analizės sąsaja (String)
+                s.getId(),
+                s.getCalculationId(),       // PERDUODAME calculationId
+                s.getRequestId(),
                 s.getScenarioType().name(),
                 s.getRevenue(),
                 s.getPurchasePrice(),
@@ -103,16 +104,9 @@ public class ScenarioService {
                 s.getRoi(),
                 s.getConfidence(),
                 s.getStatus().name(),
+                s.getCreatedAt(),           // PERDUODAME datą iš DB
                 s.getMissingComponents()
         );
-    }
-
-    private double calculateCost(ScenarioRequest request) {
-        double cost = 0.0;
-        if (request.getPurchasePrice() != null) cost += request.getPurchasePrice();
-        if (request.getRepairCost() != null) cost += request.getRepairCost();
-        if (request.getLogisticsCost() != null) cost += request.getLogisticsCost();
-        return cost;
     }
 
     private List<String> getMissingComponents(ScenarioRequest request) {
