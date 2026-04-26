@@ -8,6 +8,7 @@ export default function AnalysisHistory() {
     const [loading, setLoading] = useState(true);
     const [selected, setSelected] = useState(null);
     const [error, setError] = useState(null);
+    const [downloadingPdfId, setDownloadingPdfId] = useState(null);
 
     useEffect(() => {
         const fetchHistory = async () => {
@@ -52,6 +53,36 @@ export default function AnalysisHistory() {
             : new Date(dateVal);
 
         return Number.isNaN(d.getTime()) ? 0 : d.getTime();
+    };
+
+    const downloadPdf = async (analysisId) => {
+        setDownloadingPdfId(analysisId);
+        setError("");
+
+        try {
+            const response = await fetch(`http://localhost:8080/analysis/${analysisId}/pdf`);
+
+            if (!response.ok) {
+                throw new Error(`PDF generavimo klaida: ${response.status}`);
+            }
+
+            const blob = await response.blob();
+            const url = window.URL.createObjectURL(blob);
+
+            const link = document.createElement("a");
+            link.href = url;
+            link.download = `ataskaita-${analysisId}.pdf`;
+
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+
+            window.URL.revokeObjectURL(url);
+        } catch (err) {
+            setError(`Nepavyko atsisiųsti PDF: ${err.message}`);
+        } finally {
+            setDownloadingPdfId(null);
+        }
     };
 
     const formatDate = (dateVal) => {
@@ -152,6 +183,20 @@ export default function AnalysisHistory() {
                                                 }}
                                             >
                                                 ROI skaičiavimas
+                                            </button>
+                                            <button
+                                                style={{
+                                                    ...styles.actionButton,
+                                                    ...styles.downloadButton,
+                                                    ...(downloadingPdfId === item.id ? styles.disabledButton : {})
+                                                }}
+                                                disabled={downloadingPdfId === item.id}
+                                                onClick={(e) => {
+                                                    e.stopPropagation();
+                                                    downloadPdf(item.id);
+                                                }}
+                                            >
+                                                {downloadingPdfId === item.id ? "Generuojamas PDF..." : "Atsisiųsti PDF"}
                                             </button>
                                         </div>
 
@@ -281,5 +326,12 @@ const styles = {
         fontSize: "0.85rem",
         cursor: "pointer",
         fontWeight: 600,
+    },
+    downloadButton: {
+        background: "#198754",
+    },
+    disabledButton: {
+        opacity: 0.65,
+        cursor: "not-allowed",
     },
 };
