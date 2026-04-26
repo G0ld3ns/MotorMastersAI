@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
 import ScenarioForm from '../components/scenario/ScenarioForm';
 import ScenarioCard from '../components/scenario/ScenarioCard';
@@ -17,44 +17,36 @@ export default function ScenarioPage() {
 
     const currentRequestId = routeRequestId || localStorage.getItem('lastRequestId');
 
-    // 1. Užkrauname scenarijus iš DB
-    const fetchScenarios = useCallback(async (id) => {
-        const res = await getScenarios(id);
-        setScenarios(res.data);
-    }, []);
+    useEffect(() => {
+        if (!currentRequestId) return;
 
-    // 2. Rankinis AI rekomendacijos iškvietimas (tik paspaudus mygtuką)
+        const load = async () => {
+            setDataLoading(true);
+
+            const [priceRes, defectRes, scenariosRes] = await Promise.all([
+                fetch(`http://localhost:8080/api/results/${currentRequestId}`),
+                getDefectImpact(currentRequestId),
+                getScenarios(currentRequestId),
+            ]);
+
+            const priceData = await priceRes.json();
+
+            setFetchedRevenue(priceData.priceData?.estimatedPrice || '0');
+            setFetchedRepairCost(defectRes.data?.totalImpactEur || '');
+            setScenarios(scenariosRes.data);
+            setDataLoading(false);
+        };
+
+        load();
+    }, [currentRequestId]);
+
     const handleGenerateAiSelection = async () => {
         if (scenarios.length < 3) return;
-
         setRecLoading(true);
         const res = await getAiRecommendation(currentRequestId);
         setRecommendation(res.data);
         setRecLoading(false);
     };
-
-    // 3. Pradiniai duomenys užkraunant puslapį
-    const fetchData = useCallback(async (id) => {
-        if (!id) return;
-        setDataLoading(true);
-
-        // Galime bandyti gauti jau esamą rekomendaciją iš DB, jei ji ten yra
-        // (Tam tavo getAiRecommendation backend'e turėtų pirmiau patikrinti DB)
-
-        const priceRes = await fetch(`http://localhost:8080/api/results/${id}`);
-        const priceData = await priceRes.json();
-        setFetchedRevenue(priceData.priceData?.estimatedPrice || '0');
-
-        const defectRes = await getDefectImpact(id);
-        setFetchedRepairCost(defectRes.data?.totalImpactEur || '');
-
-        await fetchScenarios(id);
-        setDataLoading(false);
-    }, [fetchScenarios]);
-
-    useEffect(() => {
-        fetchData(currentRequestId);
-    }, [currentRequestId, fetchData]);
 
     const handleResult = (newScenario) => {
         setScenarios(prev => [newScenario, ...prev]);
@@ -68,7 +60,6 @@ export default function ScenarioPage() {
         if (window.confirm("Ar tikrai norite ištrinti šį skaičiavimą?")) {
             await deleteScenario(id);
             setScenarios(prev => prev.filter(s => s.id !== id));
-            // Jei ištriname ir lieka mažiau nei 3, paslepiame seną rekomendaciją
             if (scenarios.length <= 3) setRecommendation(null);
         }
     };
@@ -113,16 +104,16 @@ export default function ScenarioPage() {
                     ) : (
                         <div className="card border-0 shadow-sm animate__animated animate__fadeIn overflow-hidden text-start">
                             <div className="card-header border-0 px-4 pt-4 pb-3" style={{ background: 'var(--bs-body-bg)' }}>
-            <span style={{ fontSize: '10px', textTransform: 'uppercase', letterSpacing: '0.1em', color: '#185FA5', fontWeight: 500 }}>
-                AI verdiktas
-            </span>
+                                <span style={{ fontSize: '10px', textTransform: 'uppercase', letterSpacing: '0.1em', color: '#185FA5', fontWeight: 500 }}>
+                                    AI verdiktas
+                                </span>
                                 <h3 className="fw-bold text-uppercase text-dark mb-0 mt-2">
                                     {recommendation.recommendation.replace(/_/g, ' ')}
                                 </h3>
                             </div>
 
                             <div className="card-body p-4 d-flex flex-column" style={{ background: 'var(--bs-body-bg)' }}>
-                                <p className="text-uppercase fw-semibold text-secondary mb-3" style={{ fontSize: '11px', letterSpacing: '0.08em' }}>
+                                <p className="text-uppercase fw-semibold text-secondary mb-3" style={{ fontSize: '20px', letterSpacing: '0.08em' }}>
                                     Priežastys
                                 </p>
 
@@ -136,9 +127,9 @@ export default function ScenarioPage() {
                                             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#1D9E75" strokeWidth="2.5" style={{ flexShrink: 0, marginTop: '2px', marginRight: '10px' }}>
                                                 <path d="M20 6L9 17l-5-5"/>
                                             </svg>
-                                            <span className="text-dark fw-medium" style={{ fontSize: '13px', lineHeight: '1.5' }}>
-                            {reason}
-                        </span>
+                                            <span className="text-dark fw-medium" style={{ fontSize: '15px', lineHeight: '1.5' }}>
+                                                {reason}
+                                            </span>
                                         </li>
                                     ))}
                                 </ul>
@@ -150,7 +141,7 @@ export default function ScenarioPage() {
                                         onClick={handleGenerateAiSelection}
                                         disabled={recLoading}
                                     >
-                                        <i className="bi bi-arrow-clockwise me-1"></i> Pergeneruoti analizę
+                                        <i className="bi bi-arrow-clockwise me-2"></i> Pakartoti analizę
                                     </button>
                                 </div>
                             </div>
