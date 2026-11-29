@@ -20,8 +20,8 @@ import java.util.stream.Collectors;
 public class ScenarioService {
 
     private final ScenarioRepository scenarioRepository;
-    private final GeminiAdapter geminiAdapter; // Tavo AI adapteris
-    private final ObjectMapper objectMapper;   // JSON apdorojimui
+    private final GeminiAdapter geminiAdapter;
+    private final ObjectMapper objectMapper;
 
     public ScenarioResponse calculate(ScenarioRequest request) {
         List<String> missing = getMissingComponents(request);
@@ -41,38 +41,7 @@ public class ScenarioService {
             result.setStatus(ScenarioResult.ScenarioStatus.INCOMPLETE);
             result.setMissingComponents(missing);
         } else {
-            double purchasePrice = request.getPurchasePrice() != null ? request.getPurchasePrice() : 0.0;
-            double totalCost = purchasePrice;
-
-            double repair = (request.getRepairCost() != null) ? request.getRepairCost() : 0.0;
-            if (type != ScenarioResult.ScenarioType.SELL_AS_IS) {
-                totalCost += repair;
-                result.setRepairCost(repair);
-            } else {
-                result.setRepairCost(0.0);
-            }
-
-            double logistics = (request.getLogisticsCost() != null) ? request.getLogisticsCost() : 0.0;
-            if (type == ScenarioResult.ScenarioType.EXPORT) {
-                totalCost += logistics;
-                result.setLogisticsCost(logistics);
-            } else {
-                result.setLogisticsCost(0.0);
-            }
-
-            double revenue = request.getRevenue() != null ? request.getRevenue() : 0.0;
-            double profit = revenue - totalCost;
-            result.setProfit(Math.round(profit * 100.0) / 100.0);
-
-            if (totalCost > 0) {
-                double rawRoi = (profit / totalCost) * 100.0;
-                result.setRoi(Math.round(rawRoi * 10.0) / 10.0);
-            } else {
-                result.setRoi(0.0);
-            }
-
-            result.setStatus(ScenarioResult.ScenarioStatus.COMPLETE);
-            result.setMissingComponents(List.of());
+            ScenarioCalculator.complete(request, type, result);
         }
 
         ScenarioResult saved = scenarioRepository.save(result);
@@ -86,53 +55,34 @@ public class ScenarioService {
     }
 
     public RecommendationResponse getAiRecommendation(String requestId) {
-        List<ScenarioResult> scenarios = scenarioRepository.findByRequestId(requestId);
+        return generateRecommendation(requestId,
+                new RecommendationResponse("NEED_MORE_DATA",
+                        List.of("Rekomendacijai pateikti reikia visų 3 scenarijų duomenų."), "v1.0"),
+                new RecommendationResponse("NEED_MORE_DATA",
+                        List.of("Nepavyko apdoroti AI rekomendacijos. Bandykite dar kartą."), "v1.0-error"));
+    }
 
+    public RecommendationResponse generateAndSaveAiRecommendation(String requestId) {
+        return generateRecommendation(requestId,
+                new RecommendationResponse("NEED_MORE_DATA", List.of("Reikia 3 scenarijų."), "v1.0"),
+                new RecommendationResponse("ERROR", List.of("AI klaida"), "v1.0"));
+    }
+
+    private RecommendationResponse generateRecommendation(String requestId,
+            RecommendationResponse insufficientData, RecommendationResponse invalidResponse) {
+        List<ScenarioResult> scenarios = scenarioRepository.findByRequestId(requestId);
         if (scenarios.size() < 3) {
-            return new RecommendationResponse("NEED_MORE_DATA",
-                    List.of("Rekomendacijai pateikti reikia visų 3 scenarijų duomenų."), "v1.0");
+            return insufficientData;
         }
 
         String prompt = preparePrompt(scenarios);
-
-        // Kviečiame Gemini per adapterį
         String aiResponse = geminiAdapter.generateRoiRecommendation(prompt);
 
         try {
-            // Išvalome AI atsakymą nuo ```json ... ``` blokų, jei tokie yra
             String cleanJson = aiResponse.replaceAll("```json", "").replaceAll("```", "").trim();
             return objectMapper.readValue(cleanJson, RecommendationResponse.class);
         } catch (Exception e) {
-            // Jei JSON nepavyko suformuoti, grąžiname atsarginį variantą
-            return new RecommendationResponse("NEED_MORE_DATA",
-                    List.of("Nepavyko apdoroti AI rekomendacijos. Bandykite dar kartą."), "v1.0-error");
-        }
-    }
-    // Pridėk prie esamo ScenarioService.java
-
-    public RecommendationResponse generateAndSaveAiRecommendation(String requestId) {
-        List<ScenarioResult> scenarios = scenarioRepository.findByRequestId(requestId);
-
-        if (scenarios.size() < 3) {
-            return new RecommendationResponse("NEED_MORE_DATA",
-                    List.of("Reikia 3 scenarijų."), "v1.0");
-        }
-
-        // 1. Generuojame AI atsakymą
-        String prompt = preparePrompt(scenarios);
-        String aiResponse = geminiAdapter.generateRoiRecommendation(prompt);
-
-        try {
-            String cleanJson = aiResponse.replaceAll("```json", "").replaceAll("```", "").trim();
-            RecommendationResponse dto = objectMapper.readValue(cleanJson, RecommendationResponse.class);
-
-            // 2. IŠSAUGOJIMAS: Čia turėtum kviesti savo Repository,
-            // kad įrašytų dto.getRecommendation() ir dto.getReasons() į DB.
-            // Pvz: recommendationRepository.save(new RecommendationEntity(requestId, dto...));
-
-            return dto;
-        } catch (Exception e) {
-            return new RecommendationResponse("ERROR", List.of("AI klaida"), "v1.0");
+            return invalidResponse;
         }
     }
 
