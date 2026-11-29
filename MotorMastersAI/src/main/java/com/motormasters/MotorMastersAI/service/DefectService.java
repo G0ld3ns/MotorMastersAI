@@ -17,6 +17,9 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class DefectService {
 
+    private static final String UNKNOWN = "UNKNOWN";
+    private static final String DEFAULT_SEVERITY = "MEDIUM";
+
     private final DefectRepository defectRepository;
     private final GeminiAdapter geminiAdapter;
     private final ObjectMapper objectMapper;
@@ -36,13 +39,13 @@ public class DefectService {
             String jsonStr = extractJson(geminiResponse);
             JsonNode json = objectMapper.readTree(jsonStr);
 
-            defect.setType(json.path("type").asText("UNKNOWN"));
+            defect.setType(json.path("type").asText(UNKNOWN));
             defect.setSeverity(DefectResult.Severity.valueOf(
-                    json.path("severity").asText("MEDIUM")));
+                    json.path("severity").asText(DEFAULT_SEVERITY)));
             defect.setImpactUnknown(json.path("impactUnknown").asBoolean(false));
 
             try {
-                String impactTypeStr = json.path("impactType").asText("UNKNOWN");
+                String impactTypeStr = json.path("impactType").asText(UNKNOWN);
                 defect.setImpactType(DefectResult.ImpactType.valueOf(impactTypeStr));
             } catch (IllegalArgumentException e) {
                 defect.setImpactType(DefectResult.ImpactType.UNKNOWN);
@@ -55,7 +58,7 @@ public class DefectService {
 
         } catch (Exception e) {
             e.printStackTrace();
-            defect.setType("UNKNOWN");
+            defect.setType(UNKNOWN);
             defect.setSeverity(DefectResult.Severity.MEDIUM);
             defect.setImpactType(DefectResult.ImpactType.UNKNOWN);
             defect.setImpactUnknown(true);
@@ -75,20 +78,12 @@ public class DefectService {
             String jsonStr = extractJson(geminiResponse);
             JsonNode json = objectMapper.readTree(jsonStr);
 
-            // Jei tai yra masyvas, iteruoti per kiekvieną elementą
             if (json.isArray()) {
                 for (JsonNode defectNode : json) {
-                    DefectResult defect = createDefectFromNode(defectNode, requestId);
-                    DefectResult saved = defectRepository.save(defect);
-                    results.add(saved);
-                    System.out.println("Defect analyzed: " + saved.getType() + " with severity: " + saved.getSeverity());
+                    addAnalyzedDefect(defectNode, requestId, results);
                 }
             } else {
-                // Jei tai vienas objektas, sutvarkyti jį
-                DefectResult defect = createDefectFromNode(json, requestId);
-                DefectResult saved = defectRepository.save(defect);
-                results.add(saved);
-                System.out.println("Defect analyzed: " + saved.getType() + " with severity: " + saved.getSeverity());
+                addAnalyzedDefect(json, requestId, results);
             }
 
         } catch (Exception e) {
@@ -96,6 +91,13 @@ public class DefectService {
         }
 
         return results;
+    }
+
+    private void addAnalyzedDefect(JsonNode node, String requestId, List<DefectResult> results) {
+        DefectResult defect = createDefectFromNode(node, requestId);
+        DefectResult saved = defectRepository.save(defect);
+        results.add(saved);
+        System.out.println("Defect analyzed: " + saved.getType() + " with severity: " + saved.getSeverity());
     }
 
     /**
@@ -106,18 +108,18 @@ public class DefectService {
         defect.setRequestId(requestId);
         defect.setSource(DefectResult.Source.TEXT);
 
-        defect.setType(node.path("type").asText("UNKNOWN"));
+        defect.setType(node.path("type").asText(UNKNOWN));
         defect.setImpactUnknown(node.path("impactUnknown").asBoolean(false));
 
         try {
             defect.setSeverity(DefectResult.Severity.valueOf(
-                    node.path("severity").asText("MEDIUM")));
+                    node.path("severity").asText(DEFAULT_SEVERITY)));
         } catch (IllegalArgumentException e) {
             defect.setSeverity(DefectResult.Severity.MEDIUM);
         }
 
         try {
-            String impactTypeStr = node.path("impactType").asText("UNKNOWN");
+            String impactTypeStr = node.path("impactType").asText(UNKNOWN);
             defect.setImpactType(DefectResult.ImpactType.valueOf(impactTypeStr));
         } catch (IllegalArgumentException e) {
             defect.setImpactType(DefectResult.ImpactType.UNKNOWN);
