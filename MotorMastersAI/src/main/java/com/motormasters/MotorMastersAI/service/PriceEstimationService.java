@@ -8,8 +8,10 @@ import com.motormasters.MotorMastersAI.provider.ListingProvider;
 import com.motormasters.MotorMastersAI.utils.PriceUtils;
 import org.springframework.stereotype.Service;
 import java.util.ArrayList;
-
+import java.util.HashSet;
+import java.util.IntSummaryStatistics;
 import java.util.List;
+import java.util.Set;
 
 @Service
 public class PriceEstimationService {
@@ -43,53 +45,18 @@ public class PriceEstimationService {
                     .build();
         }
 
-        int min = matchedListings.stream()
-                .map(CarListing::getPrice)
-                .filter(p -> p != null && p >= 0)
-                .min(Integer::compareTo)
-                .orElse(0);
-
-        int max = matchedListings.stream()
-                .map(CarListing::getPrice)
-                .filter(p -> p != null && p >= 0)
-                .max(Integer::compareTo)
-                .orElse(0);
-
-        double average = matchedListings.stream()
-                .map(CarListing::getPrice)
-                .filter(p -> p != null && p >= 0)
-                .mapToInt(Integer::intValue)
-                .average()
-                .orElse(0);
-
-        int estimated = PriceUtils.roundToNearest10((int) average);
-
+        PriceStatistics prices = calculatePriceStatistics(matchedListings);
+        int estimated = PriceUtils.roundToNearest10((int) prices.average());
         boolean preliminary = !missingFields.isEmpty() || matchedListings.size() < 3;
-
-        String message = null;
-        if (!missingFields.isEmpty() || matchedListings.size() < 3) {
-            message = "Vertė preliminari";
-        }
-
+        String message = preliminary ? "Vertė preliminari" : null;
         List<ComparableListingDto> listings = matchedListings.stream()
-                .map(l -> new ComparableListingDto(
-                        l.getTitle(),
-                        PriceUtils.nonNegative(l.getPrice()),
-                        l.getYear(),
-                        l.getMileage(),
-                        l.getFuelType(),
-                        l.getUrl(),
-                        l.getSource(),
-                        l.getCreatedAt(),
-                        l.getCreatedAt() == null ? null : l.getCreatedAt().toLocalDate().toString(),
-                        false
-                ))
+                .map(this::toComparableListing)
                 .toList();
 
         return PriceEstimationResponse.builder()
                 .estimatedPrice(PriceUtils.nonNegative(estimated))
-                .priceRangeMin(PriceUtils.nonNegative(min))
-                .priceRangeMax(PriceUtils.nonNegative(max))
+                .priceRangeMin(PriceUtils.nonNegative(prices.min()))
+                .priceRangeMax(PriceUtils.nonNegative(prices.max()))
                 .currency("EUR")
                 .preliminary(preliminary)
                 .message(message)
@@ -97,6 +64,35 @@ public class PriceEstimationService {
                 .listings(listings)
                 .build();
     }
+    private PriceStatistics calculatePriceStatistics(List<CarListing> listings) {
+        IntSummaryStatistics statistics = listings.stream()
+                .map(CarListing::getPrice)
+                .filter(price -> price != null && price >= 0)
+                .mapToInt(Integer::intValue)
+                .summaryStatistics();
+        if (statistics.getCount() == 0) {
+            return new PriceStatistics(0, 0, 0);
+        }
+        return new PriceStatistics(statistics.getMin(), statistics.getMax(), statistics.getAverage());
+    }
+
+    private record PriceStatistics(int min, int max, double average) {}
+
+    private ComparableListingDto toComparableListing(CarListing listing) {
+        return new ComparableListingDto(
+                listing.getTitle(),
+                PriceUtils.nonNegative(listing.getPrice()),
+                listing.getYear(),
+                listing.getMileage(),
+                listing.getFuelType(),
+                listing.getUrl(),
+                listing.getSource(),
+                listing.getCreatedAt(),
+                listing.getCreatedAt() == null ? null : listing.getCreatedAt().toLocalDate().toString(),
+                false
+        );
+    }
+
     private List<String> getMissingFields(CarSearchRequest request) {
         List<String> missing = new ArrayList<>();
 
@@ -110,18 +106,12 @@ public class PriceEstimationService {
 
     private List<CarListing> deduplicateByUrl(List<CarListing> listings) {
         List<CarListing> result = new ArrayList<>();
-        List<String> seenUrls = new ArrayList<>();
+        Set<String> seenUrls = new HashSet<>();
 
         for (CarListing listing : listings) {
             String url = listing.getUrl();
 
-            if (url == null || url.isBlank()) {
-                result.add(listing);
-                continue;
-            }
-
-            if (!seenUrls.contains(url)) {
-                seenUrls.add(url);
+            if (url == null || url.isBlank() || seenUrls.add(url)) {
                 result.add(listing);
             }
         }
